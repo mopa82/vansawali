@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#682810" />
-  <meta name="description" content="Paudel Vansawali — पौडेल वंशावली: interactive family tree of 182 members across 56 generations. Search, tree chart, CSV backup for Google Sheets & Excel. Works offline." />
+  <meta name="description" content="Paudel Vansawali — पौडेल वंशावली: interactive family tree. Search, tree chart, CSV backup for Google Sheets & Excel. Works offline." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>" />
   <title>Paudel Vansawali — पौडेल वंशावली | Family Tree</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -980,7 +980,7 @@
         <button class="side-item nav-item-side" data-tab="members" onclick="switchTab('members')"><span class="nav-icon">👥</span><span class="js-nav-members">सदस्यहरू</span></button>
         <button class="side-item nav-item-side" data-tab="backup" onclick="switchTab('backup')"><span class="nav-icon">💾</span><span class="js-nav-backup">ब्याकअप</span></button>
       </nav>
-      <div class="side-footer">Paudel Vansawali<br/>Offline family tree • 182 members • 56 generations</div>
+      <div class="side-footer">Paudel Vansawali<br/><span id="sideStats">Offline family tree</span></div>
     </aside>
 
     <div class="main-col">
@@ -4399,7 +4399,7 @@ window.VANSAWALI_DATA = [
     const TEXT = {
       ne: {
         appTitle: 'पौडेल वंशावली',
-        appSub: 'आत्रेय गोत्र • ५६ पुस्ता',
+        appSub: 'आत्रेय गोत्र',
         heroTitle: 'सोमनाभ आत्रेय देखि आधुनिक पुस्तासम्म',
         heroDesc: 'पौडेल परिवारको पूर्ण डिजिटल वंशावली — अफलाइन चल्ने, खोज्न मिल्ने र Google Sheets मा ब्याकअप हुने।',
         lblTotal: 'कुल सदस्य', lblGen: 'कुल पुस्ता', lblLiving: 'जीवित सदस्य',
@@ -4419,7 +4419,7 @@ window.VANSAWALI_DATA = [
       },
       en: {
         appTitle: 'Paudel Vansawali',
-        appSub: 'Atreya Gotra • 56 Generations',
+        appSub: 'Atreya Gotra',
         heroTitle: 'From Somnabh Atreya to Modern Generations',
         heroDesc: 'Complete offline digital family tree for the Paudel family — searchable, editable, with Google Sheets CSV backup.',
         lblTotal: 'Total Members', lblGen: 'Generations', lblLiving: 'Living',
@@ -4504,6 +4504,31 @@ window.VANSAWALI_DATA = [
       switchTab('members');
     }
 
+    function computeStats() {
+      const gens = new Set();
+      members.forEach(m => { const g = nepaliToNum(m['पुस्ता नं']); if (g > 0) gens.add(g); });
+      const maxGen = gens.size ? Math.max(...gens) : 0;
+      return { total: members.length, generations: gens.size, maxGen };
+    }
+
+    function renderStats() {
+      const st = computeStats();
+      const genWord = lang === 'ne' ? 'पुस्ता' : 'Generations';
+      const memberWord = lang === 'ne' ? 'सदस्य' : 'members';
+      const appSubText = lang === 'ne'
+        ? `आत्रेय गोत्र • ${numToNepali(st.maxGen)} ${genWord}`
+        : `Atreya Gotra • ${st.maxGen} Generations`;
+      document.querySelectorAll('.js-app-sub').forEach(el => { el.textContent = appSubText; });
+      const subEl = document.getElementById('uiAppSub');
+      if (subEl) subEl.textContent = appSubText;
+      const sideEl = document.getElementById('sideStats');
+      if (sideEl) {
+        sideEl.textContent = lang === 'ne'
+          ? `Offline family tree • ${st.total} ${memberWord} • ${st.generations} ${genWord}`
+          : `Offline family tree • ${st.total} members • ${st.generations} generations`;
+      }
+    }
+
     function renderDashboard() {
       const total = members.length;
       const living = members.filter(m => m['अवस्था'] === 'जीवित').length;
@@ -4515,6 +4540,7 @@ window.VANSAWALI_DATA = [
         item.total++;
         if (m['अवस्था'] === 'जीवित') item.living++;
       });
+      renderStats();
 
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiGen').textContent = gensMap.size;
