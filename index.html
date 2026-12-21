@@ -1041,6 +1041,7 @@
             <option value="M-126">पुस्ता ५१: लक्ष्मीकान्त (M-126)</option>
             <option value="M-130">पुस्ता ५२: धनपति ♥ मधुमाला (M-130)</option>
             <option value="M-140">पुस्ता ५३: नन्दप्रसाद ♥ विष्णुमाया (M-140)</option>
+            <option value="M-280">पुस्ता ५०: श्रीकान्त पौडेल (M-280) — परिवार चार्ट</option>
             <option value="M-037">पुस्ता २२: श्रीराम पौड्याल (M-037)</option>
             <option value="M-001">पुस्ता १: सोमनाभ आत्रेय (M-001)</option>
           </select>
@@ -4394,7 +4395,37 @@ window.VANSAWALI_DATA = [
     }
     let currentFilter = 'all';
     let treeZoom = 1;
-    let expandedNodes = new Set(['M-001', 'M-126', 'M-131', 'M-140', 'M-141', 'M-130']);
+    let expandedNodes = new Set(['M-001', 'M-126', 'M-131', 'M-140', 'M-141', 'M-130', 'M-280']);
+    const TREE_PRESET_IDS = ['M-131', 'M-126', 'M-130', 'M-140', 'M-280', 'M-037', 'M-001'];
+
+    function populateTreeRoots() {
+      const sel = document.getElementById('treeRootSelect');
+      if (!sel) return;
+      const current = sel.value || 'M-131';
+      const byId = {};
+      members.forEach(m => { byId[m.ID] = m; });
+      const opts = [];
+      const used = new Set();
+      for (const id of TREE_PRESET_IDS) {
+        const m = byId[id];
+        if (!m || used.has(id)) continue;
+        used.add(id);
+        const label = `${m['पुस्ता नं'] || ''}: ${m['पूरा नाम']} (${m.ID})`;
+        opts.push(`<option value="${m.ID}">${label}</option>`);
+      }
+      // Data बाट आएका नयाँ branch roots (preset बाहेकका, youngest पुस्ता पहिले)
+      const extra = members
+        .filter(m => !used.has(m.ID) && getChildren(m.ID).length > 0)
+        .sort((a, b) => nepaliToNum(b['पुस्ता नं']) - nepaliToNum(a['पुस्ता नं']))
+        .slice(0, 40);
+      for (const m of extra) {
+        const label = `${m['पुस्ता नं'] || ''}: ${m['पूरा नाम']} (${m.ID})`;
+        opts.push(`<option value="${m.ID}">${label}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      sel.value = byId[current] ? current : 'M-131';
+      if (!sel.value || !byId[sel.value]) sel.selectedIndex = 0;
+    }
 
     const TEXT = {
       ne: {
@@ -4695,6 +4726,7 @@ window.VANSAWALI_DATA = [
     }
 
     function renderTree() {
+      populateTreeRoots();
       const rootId = document.getElementById('treeRootSelect').value;
       const rootMember = members.find(m => m.ID === rootId) || members[0];
       if (!rootMember) return;
