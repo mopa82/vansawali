@@ -5156,7 +5156,8 @@ window.VANSAWALI_DATA = [
       document.getElementById('fGeneration').value = `पुस्ता ${numToNepali(genNum)}`;
     }
 
-    function openAddModal(parentId = 'M-141', submitMode = false) {
+    async function openAddModal(parentId = 'M-141', submitMode = false) {
+      if (!submitMode && !(await requireAdmin(lang === 'ne' ? 'सदस्य थप्ने' : 'Add Member'))) return;
       closeModal('detailModal');
       submissionMode = !!submitMode;
       document.getElementById('formTitle').textContent = submissionMode
@@ -5184,7 +5185,8 @@ window.VANSAWALI_DATA = [
       document.getElementById('formModal').classList.add('open');
     }
 
-    function openEditModal(id) {
+    async function openEditModal(id) {
+      if (!(await requireAdmin(lang === 'ne' ? 'Edit गर्ने' : 'Edit Member'))) return;
       closeModal('detailModal');
       submissionMode = false;
       const gridEl = document.getElementById('idGenGrid');
@@ -5282,6 +5284,7 @@ window.VANSAWALI_DATA = [
       const genLabel = customGen || `पुस्ता ${numToNepali(genNum)}`;
 
       if (submissionMode) { submitForApproval(name, parent, genLabel); return; }
+      if (!(await requireAdmin(lang === 'ne' ? 'Save गर्ने' : 'Save Member'))) return;
 
       if (editId) {
         const m = members.find(x => x.ID === editId);
@@ -5559,7 +5562,8 @@ window.VANSAWALI_DATA = [
     }
 
     async function approveSubmission() {
-      if (!pendingSubmission || !isAdmin()) return;
+      if (!(await requireAdmin(lang === 'ne' ? 'Approve गर्ने' : 'Approve Submission'))) return;
+      if (!pendingSubmission) return;
       const p = pendingSubmission;
       const mem = Object.assign({}, p.member);
       // App format (english keys) लाई website format मा बदल गर्ने
