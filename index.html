@@ -1206,6 +1206,16 @@
         </div>
 
         <div class="backup-card admin-only">
+          <h3>❤️ Donation Claims (Admin Approval)</h3>
+          <p>Donation claim JSON file छान्नुहोस्, विवरण check गर्नुहोस्, अनि Approve गर्नुहोस्। Approve गर्दा पहिले automatic backup बन्छ, त्यसपछि नाम+राशि list मा जोडिन्छ।</p>
+          <label class="tb-btn" style="display:inline-block;">
+            📁 Donation claim file छान्नुहोस्…
+            <input type="file" id="donationClaimInput" accept=".json,application/json" style="display:none;" onchange="handleDonationClaimFile(event)" />
+          </label>
+          <div id="donationClaimPreview" style="display:none; margin-top:12px;"></div>
+        </div>
+
+        <div class="backup-card admin-only">
           <h3>✅ Pending Submissions (Admin Approval)</h3>
           <p>Submission JSON file छान्नुहोस्, विवरण check गर्नुहोस्, अनि Approve गर्नुहोस्। Approve गर्दा पहिले automatic backup बन्छ, त्यसपछि data मुख्य database मा जोडिन्छ।</p>
           <label class="tb-btn" style="display:inline-block;">
@@ -1288,6 +1298,7 @@
             <input type="number" id="donateAmountInput" placeholder="जस्तै: 500" min="1" step="1" inputmode="numeric" />
           </div>
           <button class="btn btn-primary" style="width:100%;" onclick="generateDonateQr()">QR बनाउनुहोस्</button>
+          <button class="btn btn-secondary" id="donateClaimBtn" style="width:100%;margin-top:8px;display:none;" onclick="claimDonationSent()">✅ मैले पठाएँ — Super Admin लाई claim पठाउनुहोस्</button>
           <p style="font-size:11.5px;color:var(--text-muted);line-height:1.55;margin-top:8px;">
             QR बनाएपछि त्यसैलाई scan गर्नुहोस् — eSewa app मा राशि पहिल्यै भरिएर आउँछ।
             नाम दिनुभएको भए, पछि नाम+राशि record मा राख्न Super Admin लाई जानकारी दिनुहोस्।
@@ -4367,6 +4378,9 @@ window.VANSAWALI_DATA = [
       const cap = document.getElementById('donateQrCaption');
       const box = document.getElementById('donateQrBox');
       if (box) box.style.display = 'block';
+      const claimBtn = document.getElementById('donateClaimBtn');
+      if (claimBtn) claimBtn.style.display = 'block';
+      window._lastDonateAmount = amt;
       let qrUrl = '';
       if (window.QRCode && QRCode.toDataURL) {
         QRCode.toDataURL(text, { margin: 2, width: 700, errorCorrectionLevel: 'M' }, (err, url) => {
@@ -4387,10 +4401,105 @@ window.VANSAWALI_DATA = [
       }
     }
 
-    // Donation records — Super Admin ले यहाँ राख्नुहुन्छ (name + amount + date)
-    const DONATION_RECORDS = [
+    // Donation records — data.json को donations बाट आउँछ (fallback: तलको test record)
+    let DONATION_RECORDS = [
       { name: "मोहन प्रसाद पौडेल (परीक्षण)", amount: 100, date: "२०८२-०९-०८" }
     ];
+    let pendingDonationClaim = null;
+    let donationsLoaded = false;
+
+    function claimDonationSent() {
+      const amt = Math.round(Number(window._lastDonateAmount || 0));
+      if (!amt || amt <= 0) {
+        showToast(lang === 'ne' ? 'पहिले राशि लेखेर QR बनाउनुहोस्' : 'Please generate the QR first');
+        return;
+      }
+      const name = (document.getElementById('donateNameInput')?.value || '').trim();
+      const claim = {
+        type: 'paudel_donation_claim',
+        version: 1,
+        name: name || 'गुमनाम दाता',
+        amount: amt,
+        date: new Date().toISOString().slice(0, 10),
+        submittedAt: new Date().toISOString(),
+        source: 'website'
+      };
+      const blob = new Blob([JSON.stringify(claim, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Paudel_Donation_${claim.date.replace(/-/g, '')}_${amt}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(lang === 'ne'
+        ? 'Claim file download भयो — Super Admin लाई WhatsApp/email बाट पठाउनुहोस्। Approve भएपछि list मा देखिनेछ।'
+        : 'Claim file downloaded — please send it to the Super Admin. It will appear in the list after approval.', 8000);
+    }
+
+    async function handleDonationClaimFile(event) {
+      const inputEl = event.target;
+      if (!(await requireAdmin(lang === 'ne' ? 'Donation Claim हेर्ने' : 'View Donation Claim'))) {
+        if (inputEl) inputEl.value = '';
+        return;
+      }
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(String(e.target.result || ''));
+          const amt = Math.round(Number(data.amount));
+          if (!amt || amt <= 0) { showToast(lang === 'ne' ? 'Claim मा सही राशि छैन' : 'Claim has no valid amount'); return; }
+          pendingDonationClaim = {
+            name: (data.name || 'गुमनाम दाता').toString().trim() || 'गुमनाम दाता',
+            amount: amt,
+            date: (data.date || '').toString().trim()
+          };
+          const box = document.getElementById('donationClaimPreview');
+          box.style.display = 'block';
+          box.innerHTML = `
+            <div style="background:#FDF6E0; border:1px solid #ECD9A0; border-radius:12px; padding:12px;">
+              <strong>❤️ Donation Claim</strong>
+              <div style="font-size:12.5px; margin-top:6px; line-height:1.6;">
+                ${lang === 'ne' ? 'नाम' : 'Name'}: <b>${pendingDonationClaim.name}</b><br/>
+                ${lang === 'ne' ? 'राशि' : 'Amount'}: <b>रू ${amt.toLocaleString('en-IN')}</b>${pendingDonationClaim.date ? ' • ' + pendingDonationClaim.date : ''}
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary" onclick="rejectDonationClaim()">${lang === 'ne' ? 'Reject' : 'Reject'}</button>
+                <button class="btn btn-primary" onclick="approveDonationClaim()">✅ ${lang === 'ne' ? 'Approve + Backup + Add' : 'Approve + Backup + Add'}</button>
+              </div>
+              <p style="font-size:11px;color:var(--text-muted);margin-top:8px;">Approve गर्दा पहिले automatic backup बन्छ, त्यसपछि data.json को donations मा जोडिन्छ र सबैलाई देखिन्छ।</p>
+            </div>`;
+        } catch (err) {
+          showToast('Donation claim file पढ्न सकिएन: ' + err.message);
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function rejectDonationClaim() {
+      pendingDonationClaim = null;
+      const box = document.getElementById('donationClaimPreview');
+      if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+      showToast(lang === 'ne' ? 'Donation claim reject भयो — list मा कुनै परिवर्तन भएन' : 'Donation claim rejected — list unchanged');
+    }
+
+    async function approveDonationClaim() {
+      if (!(await requireAdmin(lang === 'ne' ? 'Donation Approve' : 'Approve Donation'))) return;
+      if (!pendingDonationClaim) return;
+      DONATION_RECORDS = [...DONATION_RECORDS, pendingDonationClaim];
+      const ok = await saveMembers('approve donation ' + pendingDonationClaim.amount);
+      if (!ok) {
+        DONATION_RECORDS.pop();
+        return;
+      }
+      pendingDonationClaim = null;
+      const box = document.getElementById('donationClaimPreview');
+      if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+      openDonateModal();
+      showToast(lang === 'ne' ? 'Approve भयो — सहयोग list update भयो!' : 'Approved — support list updated!');
+    }
 
     function openDonateModal() {
       const listEl = document.getElementById('donateRecordList');
@@ -4429,6 +4538,10 @@ window.VANSAWALI_DATA = [
           if (data && Array.isArray(data.members) && data.members.length) {
             members = data.members;
             cloudVersion = data.version || 1;
+          }
+          if (data && Array.isArray(data.donations)) {
+            DONATION_RECORDS = data.donations;
+            donationsLoaded = true;
           }
         }
       } catch (e) { /* offline/file:// — embedded fallback chal्छ */ }
@@ -4588,7 +4701,8 @@ window.VANSAWALI_DATA = [
           version: cloudVersion,
           updatedAt: new Date().toISOString(),
           updatedBy: 'super-admin (website)',
-          members
+          members,
+          donations: DONATION_RECORDS
         };
         await putFile(
           'data.json',
