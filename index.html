@@ -5,7 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#682810" />
   <meta name="description" content="Paudel Vansawali — पौडेल वंशावली: interactive family tree. Search, tree chart, CSV backup for Google Sheets & Excel. Works offline." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="apple-touch-startup-image" href="icons/icon-512.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="पौडेल वंशावली" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Paudel Vansawali — पौडेल वंशावली | Family Tree</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -891,6 +899,22 @@
       z-index: 100;
       white-space: nowrap;
     }
+    /* iPhone/iPad मा मात्र देखिने Home Screen guide (Android/Desktop मा hidden) */
+    .ios-install-hint { display: none; }
+    @media (display-mode: browser) {
+      .ios-install-hint.show-ios {
+        display: flex; align-items: center; gap: 10px;
+        background: #FFF7ED; border: 1px solid #F3D1BF; color: #682810;
+        border-radius: 12px; padding: 10px 12px; margin: 0 14px 10px;
+        font-size: 12.5px; line-height: 1.5; position: relative; z-index: 3;
+      }
+    }
+    .ios-install-hint button {
+      margin-left: auto; flex: none; border: 1px solid var(--border);
+      background: #fff; border-radius: 999px; padding: 5px 10px; cursor: pointer;
+      font-family: inherit; font-size: 12px; font-weight: 700; color: var(--primary-dark);
+    }
+
     /* ===== Responsive App Shell (mobile / tablet / desktop) ===== */
     html, body { height: 100%; }
     body { display: block; padding: 0; }
@@ -1006,6 +1030,11 @@
         <button class="icon-btn" title="Export CSV" onclick="exportCSV()">📥</button>
       </div>
     </header>
+
+    <div class="ios-install-hint" id="iosInstallHint">
+      <span>📱 iPhone/iPad: तलको <b>Share ⬆️</b> बटन थिचेर <b>"Add to Home Screen"</b> गर्नुहोस् — app जस्तै icon बन्छ।</span>
+      <button type="button" onclick="dismissIosHint()">बन्द गर्नुहोस्</button>
+    </div>
 
     <!-- Main Content -->
     <main class="screen-container">
@@ -5457,7 +5486,28 @@ window.VANSAWALI_DATA = [
       window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms || 3500);
     }
 
+    // iPhone/iPad मा मात्र "Add to Home Screen" guide देखाउने
+    function maybeShowIosHint() {
+      try {
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (!isIOS) return;
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (standalone) return;
+        if (localStorage.getItem('paudel_ios_hint_dismissed') === '1') return;
+        const el = document.getElementById('iosInstallHint');
+        if (el) el.classList.add('show-ios');
+      } catch (e) {}
+    }
+
+    function dismissIosHint() {
+      try { localStorage.setItem('paudel_ios_hint_dismissed', '1'); } catch (e) {}
+      const el = document.getElementById('iosInstallHint');
+      if (el) el.classList.remove('show-ios');
+    }
+
     // Init
+    maybeShowIosHint();
     initCloudData().then(async () => {
       if (lang === 'en') { lang = 'ne'; toggleLang(); }
       else { renderDashboard(); renderMembers(); }
