@@ -1271,13 +1271,7 @@
           यो वंशावलीको काम तपाईंलाई उपयोगी लाग्यो र यसलाई नियमित रूपमा update गराउने र अझ राम्रो बनाउने चाहना छ भने,
           तपाईं donation गरेर यस अभियानमा सहभागी हुन सक्नुहुन्छ। तपाईंको साथले यो काम निरन्तर चल्न मद्दत पुग्छ।
         </p>
-        <div class="donate-qr-box">
-          <img id="donateQrImg" src="assets/donate-esewa-qr.png" alt="eSewa QR — SHREE KRISHNA COMMUNICATION" />
-          <div class="donate-name">SHREE KRISHNA COMMUNICATION</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">eSewa · 9860004461</div>
-          <div id="donateQrCaption" style="font-size:12px;color:var(--text-muted);margin-top:2px;">QR Scan गर्नुहोस्</div>
-        </div>
-        <div style="margin-top:14px;">
+        <div>
           <div class="form-group">
             <label id="lblDonateName">तपाईंको नाम (Optional)</label>
             <input type="text" id="donateNameInput" placeholder="उदाहरण: रामबहादुर पौडेल" autocomplete="name" />
@@ -1291,6 +1285,12 @@
             QR बनाएपछि त्यसैलाई scan गर्नुहोस् — eSewa app मा राशि पहिल्यै भरिएर आउँछ।
             नाम दिनुभएको भए, पछि नाम+राशि record मा राख्न Super Admin लाई जानकारी दिनुहोस्।
           </p>
+        </div>
+        <div class="donate-qr-box" id="donateQrBox" style="display:none;margin-top:14px;">
+          <img id="donateQrImg" src="assets/donate-esewa-qr.png" alt="eSewa QR — SHREE KRISHNA COMMUNICATION" />
+          <div class="donate-name">SHREE KRISHNA COMMUNICATION</div>
+          <div id="donateQrCaption" style="font-size:12px;color:var(--text-muted);margin-top:2px;">QR Scan गर्नुहोस्</div>
+          <img src="assets/esewa-logo.png" alt="eSewa" style="width:110px;height:auto;margin:10px auto 0;" />
         </div>
         <div style="margin-top:14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;">
           <div style="font-size:12.5px;font-weight:800;color:#92400E;margin-bottom:4px;">🙏 अहिलेसम्म प्राप्त सहयोग</div>
@@ -4358,6 +4358,8 @@ window.VANSAWALI_DATA = [
       const text = JSON.stringify(payload);
       const img = document.getElementById('donateQrImg');
       const cap = document.getElementById('donateQrCaption');
+      const box = document.getElementById('donateQrBox');
+      if (box) box.style.display = 'block';
       let qrUrl = '';
       if (window.QRCode && QRCode.toDataURL) {
         QRCode.toDataURL(text, { margin: 2, width: 700, errorCorrectionLevel: 'M' }, (err, url) => {
