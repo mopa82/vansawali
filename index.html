@@ -464,13 +464,11 @@
       user-select: none;
     }
     .tree-viewport:active { cursor: grabbing; }
-    .tree-heritage-bg {
-      min-width: max-content;
-      min-height: 100%;
-      padding: 64px 28px 36px;
+    .tree-fixed-overlay {
       position: relative;
-      display: flex;
-      justify-content: center;
+      flex: 0 0 auto;
+      height: 0;
+      z-index: 6;
     }
     .tree-banner {
       position: absolute;
@@ -480,10 +478,11 @@
       color: #fff;
       padding: 10px 22px 14px 36px;
       border-bottom-left-radius: 56px;
+      border-top-right-radius: 16px;
       text-align: right;
       box-shadow: 0 3px 10px rgba(217, 119, 6, 0.25);
       pointer-events: none;
-      z-index: 2;
+      z-index: 5;
     }
     .tree-banner-title { font-size: 13px; font-weight: 700; }
     .tree-banner-sub { font-size: 10px; opacity: 0.92; }
@@ -495,7 +494,15 @@
       height: 68px;
       opacity: 0.55;
       pointer-events: none;
-      z-index: 2;
+      z-index: 5;
+    }
+    .tree-heritage-bg {
+      min-width: max-content;
+      min-height: 100%;
+      padding: 28px 28px 36px;
+      position: relative;
+      display: flex;
+      justify-content: center;
     }
     .tree-canvas {
       transform-origin: top center;
@@ -1049,19 +1056,21 @@
           <button class="tb-btn" onclick="zoomTree(-0.1)">➖</button>
           <button class="tb-btn" onclick="expandAllBranch()">📂</button>
         </div>
+        <div class="tree-fixed-overlay">
+          <svg class="tree-corner-art" viewBox="0 0 100 100" fill="none">
+            <path d="M8 92 V18 C8 12 12 8 18 8 H92" stroke="#B48A3E" stroke-width="2.5"/>
+            <path d="M16 70 C16 40 30 20 64 16" stroke="#B48A3E" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <circle cx="24" cy="24" r="5" stroke="#B48A3E" stroke-width="1.8"/>
+            <circle cx="42" cy="18" r="3" fill="#D97706"/>
+            <circle cx="18" cy="42" r="3" fill="#D97706"/>
+          </svg>
+          <div class="tree-banner">
+            <div class="tree-banner-title" id="treeBannerTitle">पौडेल वंशावली</div>
+            <div class="tree-banner-sub" id="treeBannerSub">आत्रेय गोत्र • वंशावली चार्ट</div>
+          </div>
+        </div>
         <div class="tree-viewport" id="treeViewport">
           <div class="tree-heritage-bg">
-            <svg class="tree-corner-art" viewBox="0 0 100 100" fill="none">
-              <path d="M8 92 V18 C8 12 12 8 18 8 H92" stroke="#B48A3E" stroke-width="2.5"/>
-              <path d="M16 70 C16 40 30 20 64 16" stroke="#B48A3E" stroke-width="1.5" stroke-dasharray="3 3"/>
-              <circle cx="24" cy="24" r="5" stroke="#B48A3E" stroke-width="1.8"/>
-              <circle cx="42" cy="18" r="3" fill="#D97706"/>
-              <circle cx="18" cy="42" r="3" fill="#D97706"/>
-            </svg>
-            <div class="tree-banner">
-              <div class="tree-banner-title" id="treeBannerTitle">पौडेल वंशावली</div>
-              <div class="tree-banner-sub" id="treeBannerSub">आत्रेय गोत्र • वंशावली चार्ट</div>
-            </div>
             <div class="tree-canvas" id="treeCanvas"></div>
           </div>
         </div>
