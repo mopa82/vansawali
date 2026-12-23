@@ -2,7 +2,7 @@
 
 पौडेल वंशावली interactive family-tree website (182 members, 56 generations).
 
-**Live:** https://mopa82.github.io/vansawali/
+**Live:** https://paudyal-mohan.github.io/vansawali/
 
 - Fully responsive: mobile (bottom nav), tablet (top pill tabs), desktop (left sidebar)
 - Dashboard with generation breakdown bars
