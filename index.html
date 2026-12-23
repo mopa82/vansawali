@@ -1268,9 +1268,8 @@
           <div class="form-group">
             <label id="lblFSpouseGender">जीवनसाथीको लिङ्ग (Spouse Gender)</label>
             <select id="fSpouseGender">
-              <option value="">थाहा छैन (Unknown)</option>
+              <option value="महिला" selected>महिला (Female)</option>
               <option value="पुरुष">पुरुष (Male)</option>
-              <option value="महिला">महिला (Female)</option>
             </select>
           </div>
           <div class="form-group">
@@ -4428,12 +4427,13 @@ window.VANSAWALI_DATA = [
     let currentFilter = 'all';
     let treeZoom = 1;
     let expandedNodes = new Set(['M-001', 'M-126', 'M-131', 'M-140', 'M-141', 'M-130', 'M-280']);
-    const TREE_PRESET_IDS = ['M-131', 'M-126', 'M-130', 'M-140', 'M-280', 'M-037', 'M-001'];
+    // अर्डर: सोमनाथ → ज्योतिखर → लक्ष्मीकान्त → पिताम्बर → हरेक ५ पुस्तामा एउटा
+    const TREE_PRESET_IDS = ['M-001', 'M-131', 'M-126', 'M-113', 'M-134', 'M-125', 'M-105', 'M-091', 'M-071', 'M-059', 'M-041', 'M-031', 'M-018', 'M-012', 'M-006'];
 
     function populateTreeRoots() {
       const sel = document.getElementById('treeRootSelect');
       if (!sel) return;
-      const current = sel.value || 'M-131';
+      const current = sel.value || 'M-001';
       const byId = {};
       members.forEach(m => { byId[m.ID] = m; });
       const opts = [];
@@ -4445,18 +4445,9 @@ window.VANSAWALI_DATA = [
         const label = `${m['पुस्ता नं'] || ''}: ${m['पूरा नाम']} (${m.ID})`;
         opts.push(`<option value="${m.ID}">${label}</option>`);
       }
-      // Data बाट आएका नयाँ branch roots (preset बाहेकका, youngest पुस्ता पहिले)
-      const extra = members
-        .filter(m => !used.has(m.ID) && getChildren(m.ID).length > 0)
-        .sort((a, b) => nepaliToNum(b['पुस्ता नं']) - nepaliToNum(a['पुस्ता नं']))
-        .slice(0, 40);
-      for (const m of extra) {
-        const label = `${m['पुस्ता नं'] || ''}: ${m['पूरा नाम']} (${m.ID})`;
-        opts.push(`<option value="${m.ID}">${label}</option>`);
-      }
       sel.innerHTML = opts.join('');
-      sel.value = byId[current] ? current : 'M-131';
-      if (!sel.value || !byId[sel.value]) sel.selectedIndex = 0;
+      sel.value = byId[current] && used.has(current) ? current : 'M-001';
+      if (!sel.value || !byId[sel.value] || !used.has(sel.value)) sel.selectedIndex = 0;
     }
 
     const TEXT = {
@@ -4697,8 +4688,9 @@ window.VANSAWALI_DATA = [
       const statusClass = isLiving ? 'living' : 'deceased';
       const genderClass = isFemale ? 'female' : '';
 
-      const spouseGender = (member['जीवनसाथीको लिङ्ग'] || member.spouseGender || '').toString().trim();
-      const spouseIsFemale = spouseGender === 'महिला' || (spouseGender === '' && !isFemale);
+      const spouseGenderRaw = (member['जीवनसाथीको लिङ्ग'] || member.spouseGender || '').toString().trim();
+      const spouseGender = spouseGenderRaw === 'पुरुष' ? 'पुरुष' : 'महिला';
+      const spouseIsFemale = spouseGender === 'महिला';
       const spousePhoto = member.spousePhotoUrl || member['जीवनसाथीको फोटो'] || '';
       const spouseAvatarHtml = spousePhoto
         ? `<img src="${spousePhoto}" alt="${spouse}" />`
@@ -4994,7 +4986,7 @@ window.VANSAWALI_DATA = [
       document.getElementById('fStatus').value = 'जीवित';
       document.getElementById('fSpouse').value = '';
       const sgAdd = document.getElementById('fSpouseGender');
-      if (sgAdd) sgAdd.value = '';
+      if (sgAdd) sgAdd.value = 'महिला';
       clearSpousePhoto();
       document.getElementById('fBirth').value = '';
       document.getElementById('fAddress').value = '';
@@ -5023,7 +5015,7 @@ window.VANSAWALI_DATA = [
       document.getElementById('fStatus').value = m['अवस्था'] || 'जीवित';
       document.getElementById('fSpouse').value = m['जीवनसाथीको नाम'] || '';
       const sgEdit = document.getElementById('fSpouseGender');
-      if (sgEdit) sgEdit.value = m['जीवनसाथीको लिङ्ग'] || m.spouseGender || '';
+      if (sgEdit) sgEdit.value = (m['जीवनसाथीको लिङ्ग'] === 'पुरुष' || m.spouseGender === 'पुरुष') ? 'पुरुष' : 'महिला';
       pendingSpousePhotoData = m.spousePhotoUrl || m['जीवनसाथीको फोटो'] || '';
       updateSpousePhotoPreview(pendingSpousePhotoData, (m['जीवनसाथीको नाम'] || '📷').charAt(0));
       document.getElementById('fBirth').value = m['जन्म वर्ष'] || '';
