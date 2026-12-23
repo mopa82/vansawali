@@ -980,6 +980,7 @@
     .admin-only { display: none !important; }
     body.admin .admin-only { display: block !important; }
     body.admin .btn-row.admin-only { display: flex !important; }
+    body.admin .icon-btn.admin-only { display: inline-flex !important; }
     .fab { display: none; }
     body.admin .fab { display: flex; }
     #adminBtn.admin-on { background: #16A34A; }
@@ -1027,7 +1028,7 @@
       <div class="app-bar-actions">
         <button class="icon-btn" id="adminBtn" title="Admin Login" onclick="toggleAdminPanel()">🔒</button>
         <button class="lang-pill" id="langToggle" onclick="toggleLang()">EN / ने</button>
-        <button class="icon-btn" title="Export CSV" onclick="exportCSV()">📥</button>
+        <button class="icon-btn admin-only" title="Export CSV (Admin only)" onclick="exportCSV()">📥</button>
       </div>
     </header>
 
@@ -1123,9 +1124,9 @@
 
       <!-- Screen 4: Backup & Settings -->
       <section id="screen-backup" class="screen">
-        <div class="backup-card">
-          <h3 id="uiBackupTitle">📥 Google Sheets CSV ब्याकअप</h3>
-          <p id="uiBackupDesc">यो बटन थिच्दा तपाईंको सम्पूर्ण वंशावली (थपिएका नयाँ सदस्यहरूसहित) UTF-8 CSV फाइलको रूपमा डाउनलोड हुन्छ, जसलाई तपाईं सिधै Google Sheets वा Excel मा खोल्न सक्नुहुन्छ।</p>
+        <div class="backup-card admin-only">
+          <h3 id="uiBackupTitle">📥 Google Sheets CSV ब्याकअप (Admin only)</h3>
+          <p id="uiBackupDesc">यो बटन थिच्दा तपाईंको सम्पूर्ण वंशावली (थपिएका नयाँ सदस्यहरूसहित) UTF-8 CSV फाइलको रूपमा डाउनलोड हुन्छ, जसलाई तपाईं सिधै Google Sheets वा Excel मा खोल्न सक्नुहुन्छ। यो सुविधा Super Admin का लागि मात्र हो।</p>
           <button class="btn btn-primary" style="width:100%;" onclick="exportCSV()" id="uiBtnExport">Google Sheets CSV डाउनलोड गर्नुहोस्</button>
         </div>
 
@@ -5207,7 +5208,26 @@ window.VANSAWALI_DATA = [
       return rows.filter(r => r.some(c => String(c).trim() !== ''));
     }
 
-    function handleImportFile(event) {
+    async function requireAdmin(actionName) {
+      if (isAdmin()) {
+        // Session अझै valid छ कि भनेर GitHub बाट confirm गर्ने
+        let token = null;
+        try { token = sessionStorage.getItem('paudel_gh_token'); } catch (e) {}
+        if (token && await validateToken(token)) return true;
+      }
+      showToast(lang === 'ne'
+        ? `यो काम Super Admin का लागि मात्र हो — पहिले 🔒 बाट Admin Login गर्नुहोस् (${actionName})`
+        : `Admin only — please login as Super Admin first (${actionName})`, 8000);
+      toggleAdminPanel();
+      return false;
+    }
+
+    async function handleImportFile(event) {
+      const inputEl = event.target;
+      if (!(await requireAdmin(lang === 'ne' ? 'CSV Import' : 'CSV Import'))) {
+        if (inputEl) inputEl.value = '';
+        return;
+      }
       const file = event.target.files && event.target.files[0];
       event.target.value = '';
       if (!file) return;
@@ -5307,6 +5327,7 @@ window.VANSAWALI_DATA = [
     }
 
     async function confirmImport() {
+      if (!(await requireAdmin(lang === 'ne' ? 'CSV Import Confirm' : 'Confirm Import'))) return;
       if (!pendingImport || !pendingImport.members.length) return;
       members = pendingImport.members;
       const ok = await saveMembers('csv import');
@@ -5432,7 +5453,8 @@ window.VANSAWALI_DATA = [
       showToast(lang === 'ne' ? 'Approve भयो — backup सहित main database update भयो!' : 'Approved — main database updated with backup!');
     }
 
-    function exportCSV() {
+    async function exportCSV() {
+      if (!(await requireAdmin(lang === 'ne' ? 'CSV Backup Download' : 'CSV Backup Download'))) return;
       const headers = ['सदस्य आईडी','ID','पुस्ता नं','पूरा नाम','Parent ID','बुबा/आमाको नाम','लिङ्ग','जीवनसाथीको नाम','जीवनसाथीको लिङ्ग','जन्म वर्ष','अवस्था','ठेगाना','कैफियत','Chart Node','Chart Parent'];
       const escape = v => {
         const s = (v ?? '').toString();
