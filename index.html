@@ -207,6 +207,50 @@
       justify-content: center;
       font-size: 15px;
     }
+    .donate-btn {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      border: 1px solid rgba(255,255,255,0.5);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 2px 8px rgba(217,119,6,0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .donate-btn:active { transform: scale(0.96); }
+    .donate-qr-box {
+      background: #fff;
+      border: 2px solid #F3D1BF;
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(139,58,26,0.15);
+    }
+    .donate-qr-box img {
+      width: 100%;
+      max-width: 270px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .donate-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-top: 10px;
+    }
+    .donate-record-item {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 9px 2px; border-bottom: 1px solid #F3EAD9;
+      font-size: 13px;
+    }
+    .donate-record-item:last-child { border-bottom: none; }
+    .donate-record-amt { font-weight: 800; color: var(--primary-dark); white-space: nowrap; }
 
     /* Main Scrollable Content */
     .screen-container {
@@ -1026,6 +1070,7 @@
         </div>
       </div>
       <div class="app-bar-actions">
+        <button class="donate-btn" onclick="openDonateModal()">❤️ Donate</button>
         <button class="icon-btn" id="adminBtn" title="Admin Login" onclick="toggleAdminPanel()">🔒</button>
         <button class="lang-pill" id="langToggle" onclick="toggleLang()">EN / ने</button>
         <button class="icon-btn admin-only" title="Export CSV (Admin only)" onclick="exportCSV()">📥</button>
@@ -1212,6 +1257,32 @@
         <div class="btn-row">
           <button class="btn btn-secondary" onclick="closeModal('adminModal')">रद्द गर्नुहोस्</button>
           <button class="btn btn-primary" id="adminLoginBtn" onclick="loginAdmin()">Login गर्नुहोस्</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Donate Modal -->
+    <div class="modal-backdrop" id="donateModal" onclick="if(event.target===this) closeModal('donateModal')">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <h3 style="margin-bottom:6px;">❤️ वंशावली अभियानलाई साथ दिनुहोस्</h3>
+        <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:14px;">
+          यो वंशावलीको काम तपाईंलाई उपयोगी लाग्यो र यसलाई नियमित रूपमा update गराउने र अझ राम्रो बनाउने चाहना छ भने,
+          तपाईं donation गरेर यस अभियानमा सहभागी हुन सक्नुहुन्छ। तपाईंको साथले यो काम निरन्तर चल्न मद्दत पुग्छ।
+        </p>
+        <div class="donate-qr-box">
+          <img src="assets/donate-qr.png" alt="UPI QR — MOHAN PRASAD POUDEL" />
+          <div class="donate-name">MOHAN PRASAD POUDEL</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">QR Scan गर्नुहोस् · UPI / बैंक app बाट पठाउनुहोस्</div>
+        </div>
+        <div style="margin-top:14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;">
+          <div style="font-size:12.5px;font-weight:800;color:#92400E;margin-bottom:4px;">🙏 अहिलेसम्म प्राप्त सहयोग</div>
+          <div id="donateRecordList" style="font-size:13px;">
+            <span style="color:var(--text-muted);font-size:12.5px;">यहाँ सहयोग गर्ने महानुभावहरूको नाम र राशि राखिनेछ।</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="closeModal('donateModal')">धन्यवाद ❤️</button>
         </div>
       </div>
     </div>
@@ -4255,6 +4326,31 @@ window.VANSAWALI_DATA = [
 ];
 </script>
   <script>
+    // Donation records — Super Admin ले data.json मा राख्नुहुन्छ (name + amount)
+    const DONATION_RECORDS = [
+      // { name: "उदाहरण नाम", amount: 500, date: "२०८२-०९-०७" }
+    ];
+
+    function openDonateModal() {
+      const listEl = document.getElementById('donateRecordList');
+      if (listEl) {
+        if (DONATION_RECORDS.length) {
+          let total = 0;
+          const rows = DONATION_RECORDS.map(r => {
+            const amt = Number(r.amount) || 0;
+            total += amt;
+            const label = r.date ? ` <span style="color:var(--text-muted);font-size:11px;">(${r.date})</span>` : '';
+            return `<div class="donate-record-item"><span>${r.name || '—'}${label}</span><span class="donate-record-amt">रू ${amt.toLocaleString('en-IN')}</span></div>`;
+          }).join('');
+          listEl.innerHTML = rows +
+            `<div class="donate-record-item" style="border-top:2px solid #FDE68A;"><span><b>जम्मा</b></span><span class="donate-record-amt">रू ${total.toLocaleString('en-IN')}</span></div>`;
+        } else {
+          listEl.innerHTML = `<span style="color:var(--text-muted);font-size:12.5px;">यहाँ सहयोग गर्ने महानुभावहरूको नाम र राशि राखिनेछ।</span>`;
+        }
+      }
+      document.getElementById('donateModal').classList.add('open');
+    }
+
     const ORIGINAL_DATA = JSON.parse(JSON.stringify(window.VANSAWALI_DATA || []));
     const EMBEDDED_MEMBERS = JSON.parse(JSON.stringify(ORIGINAL_DATA));
     let members = JSON.parse(JSON.stringify(EMBEDDED_MEMBERS));
