@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="assets/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #8B3A1A;
@@ -1271,9 +1272,24 @@
           तपाईं donation गरेर यस अभियानमा सहभागी हुन सक्नुहुन्छ। तपाईंको साथले यो काम निरन्तर चल्न मद्दत पुग्छ।
         </p>
         <div class="donate-qr-box">
-          <img src="assets/donate-qr.png" alt="QR — MOHAN PRASAD POUDEL" />
+          <img id="donateQrImg" src="assets/donate-qr.png" alt="QR — MOHAN PRASAD POUDEL" />
           <div class="donate-name">MOHAN PRASAD POUDEL</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">QR Scan गर्नुहोस्</div>
+          <div id="donateQrCaption" style="font-size:12px;color:var(--text-muted);margin-top:2px;">QR Scan गर्नुहोस्</div>
+        </div>
+        <div style="margin-top:14px;">
+          <div class="form-group">
+            <label id="lblDonateName">तपाईंको नाम (Optional)</label>
+            <input type="text" id="donateNameInput" placeholder="उदाहरण: रामबहादुर पौडेल" autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label id="lblDonateAmount">राशि (रू) *</label>
+            <input type="number" id="donateAmountInput" placeholder="जस्तै: 500" min="1" step="1" inputmode="numeric" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="generateDonateQr()">QR बनाउनुहोस्</button>
+          <p style="font-size:11.5px;color:var(--text-muted);line-height:1.55;margin-top:8px;">
+            QR बनाएपछि त्यसैलाई scan गर्नुहोस् — बैंक app मा राशि पहिल्यै भरिएर आउँछ।
+            नाम दिनुभएको भए, पछि नाम+राशि record मा राख्न Super Admin लाई जानकारी दिनुहोस्।
+          </p>
         </div>
         <div style="margin-top:14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:11px 13px;">
           <div style="font-size:12.5px;font-weight:800;color:#92400E;margin-bottom:4px;">🙏 अहिलेसम्म प्राप्त सहयोग</div>
@@ -4326,6 +4342,41 @@ window.VANSAWALI_DATA = [
 ];
 </script>
   <script>
+    // Donate QR payload (bank format decode बाट)
+    const DONATE_PAYLOAD_BASE = { bankCode: "GLBBNPKA", accountName: "MOHAN PRASAD POUDEL", accountNumber: "31907010005813" };
+
+    function generateDonateQr() {
+      const amtEl = document.getElementById('donateAmountInput');
+      const amt = Math.round(Number((amtEl?.value || '').trim()));
+      if (!amt || amt <= 0) {
+        showToast(lang === 'ne' ? 'सही राशि लेख्नुहोस् (रू 1 भन्दा बढी)' : 'Please enter a valid amount (more than Rs 1)');
+        amtEl?.focus();
+        return;
+      }
+      const payload = Object.assign({}, DONATE_PAYLOAD_BASE, { amount: amt });
+      const text = JSON.stringify(payload);
+      const img = document.getElementById('donateQrImg');
+      const cap = document.getElementById('donateQrCaption');
+      let qrUrl = '';
+      if (window.QRCode && QRCode.toDataURL) {
+        QRCode.toDataURL(text, { margin: 2, width: 700, errorCorrectionLevel: 'M' }, (err, url) => {
+          if (err) { showToast(String(err)); return; }
+          if (img) img.src = url;
+          if (cap) cap.textContent = 'रू ' + amt.toLocaleString('en-IN') + ' सहितको QR — Scan गर्नुहोस्';
+        });
+      } else if (window.qrcode) {
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          if (img) img.src = qr.createDataURL(8, 8);
+          if (cap) cap.textContent = 'रू ' + amt.toLocaleString('en-IN') + ' सहितको QR — Scan गर्नुहोस्';
+        } catch (e) { showToast(String(e)); }
+      } else {
+        showToast(lang === 'ne' ? 'QR library load हुन सकेन — internet check गर्नुहोस्' : 'QR library failed to load — please check internet');
+      }
+    }
+
     // Donation records — Super Admin ले यहाँ राख्नुहुन्छ (name + amount + date)
     const DONATION_RECORDS = [
       { name: "मोहन प्रसाद पौडेल (परीक्षण)", amount: 100, date: "२०८२-०९-०८" }
