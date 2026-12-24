@@ -1303,9 +1303,16 @@
             </select>
           </div>
           <div class="form-group">
-            <label id="lblFBirth">जन्म वर्ष (Birth Year)</label>
-            <input type="text" id="fBirth" placeholder="उदा: 2058" />
+            <label id="lblFSpouseStatus">जीवनसाथीको अवस्था (Spouse Status)</label>
+            <select id="fSpouseStatus">
+              <option value="जीवित" selected>जीवित (Living)</option>
+              <option value="स्वर्गीय">स्वर्गीय (Deceased)</option>
+            </select>
           </div>
+        </div>
+        <div class="form-group">
+          <label id="lblFBirth">जन्म वर्ष (Birth Year)</label>
+          <input type="text" id="fBirth" placeholder="उदा: 2058" />
         </div>
         <div class="form-group">
           <label id="lblFAddress">ठेगाना (Address)</label>
@@ -4422,6 +4429,7 @@ window.VANSAWALI_DATA = [
               if (c && c.photoUrl && !m.photoUrl) m.photoUrl = c.photoUrl;
             if (c && c.spousePhotoUrl && !m.spousePhotoUrl) m.spousePhotoUrl = c.spousePhotoUrl;
             if (c && c['जीवनसाथीको लिङ्ग'] && !m['जीवनसाथीको लिङ्ग']) m['जीवनसाथीको लिङ्ग'] = c['जीवनसाथीको लिङ्ग'];
+            if (c && c['जीवनसाथीको अवस्था'] && !m['जीवनसाथीको अवस्था']) m['जीवनसाथीको अवस्था'] = c['जीवनसाथीको अवस्था'];
             });
           } catch (e) { /* cloud parse fail भए ignore */ }
         }
@@ -4721,19 +4729,22 @@ window.VANSAWALI_DATA = [
       const spouseGenderRaw = (member['जीवनसाथीको लिङ्ग'] || member.spouseGender || '').toString().trim();
       const spouseGender = spouseGenderRaw === 'पुरुष' ? 'पुरुष' : 'महिला';
       const spouseIsFemale = spouseGender === 'महिला';
+      const spouseStatusRaw = (member['जीवनसाथीको अवस्था'] || member.spouseStatus || '').toString().trim();
+      const spouseStatus = spouseStatusRaw === 'स्वर्गीय' ? 'स्वर्गीय' : 'जीवित';
+      const spouseIsAlive = spouseStatus !== 'स्वर्गीय';
       const spousePhoto = member.spousePhotoUrl || member['जीवनसाथीको फोटो'] || '';
       const spouseAvatarHtml = spousePhoto
         ? `<img src="${spousePhoto}" alt="${spouse}" />`
         : spouse.charAt(0);
       const spouseAvatarClass = spouseIsFemale
-        ? `female ${isLiving ? '' : 'deceased'}`
-        : (isLiving ? 'living' : 'deceased');
+        ? `female ${spouseIsAlive ? '' : 'deceased'}`
+        : (spouseIsAlive ? 'living' : 'deceased');
       const spouseHtml = spouse ? `
         <div class="ft-heart-link"><span class="ft-heart-icon">♥</span></div>
         <div class="ft-person" onclick="openDetail('${member.ID}')">
           <div class="ft-avatar ${spouseAvatarClass}">${spouseAvatarHtml}</div>
           <div class="ft-name">${spouse}</div>
-          <div class="ft-sub">${lang === 'ne' ? 'जीवनसाथी' : 'Spouse'}${spouseGender ? ' • ' + spouseGender : ''}</div>
+          <div class="ft-sub">${lang === 'ne' ? 'जीवनसाथी' : 'Spouse'}${spouseGender ? ' • ' + spouseGender : ''} • ${spouseStatus}</div>
         </div>
       ` : '';
 
@@ -4868,7 +4879,7 @@ window.VANSAWALI_DATA = [
         <div class="detail-grid">
           <div class="detail-item"><div class="detail-label">${lang==='ne'?'बुबा/आमा':'Parent'}</div><div class="detail-val">${m['बुबा/आमाको नाम'] || '—'}</div></div>
           <div class="detail-item"><div class="detail-label">${lang==='ne'?'लिङ्ग':'Gender'}</div><div class="detail-val">${m['लिङ्ग'] || '—'}</div></div>
-          <div class="detail-item"><div class="detail-label">${lang==='ne'?'जीवनसाथी':'Spouse'}</div><div class="detail-val">${m['जीवनसाथीको नाम'] || '—'}${m['जीवनसाथीको लिङ्ग'] ? ' (' + m['जीवनसाथीको लिङ्ग'] + ')' : ''}</div></div>
+          <div class="detail-item"><div class="detail-label">${lang==='ne'?'जीवनसाथी':'Spouse'}</div><div class="detail-val">${m['जीवनसाथीको नाम'] ? m['जीवनसाथीको नाम'] + ' (' + ((m['जीवनसाथीको लिङ्ग'] === 'पुरुष' || m.spouseGender === 'पुरुष') ? 'पुरुष' : 'महिला') + ' • ' + ((m['जीवनसाथीको अवस्था'] === 'स्वर्गीय' || m.spouseStatus === 'स्वर्गीय') ? 'स्वर्गीय' : 'जीवित') + ')' : '—'}</div></div>
           <div class="detail-item"><div class="detail-label">${lang==='ne'?'जन्म वर्ष':'Birth Year'}</div><div class="detail-val">${m['जन्म वर्ष'] || '—'}</div></div>
           <div class="detail-item"><div class="detail-label">${lang==='ne'?'ठेगाना':'Address'}</div><div class="detail-val">${m['ठेगाना'] || '—'}</div></div>
           <div class="detail-item"><div class="detail-label">${lang==='ne'?'कैफियत':'Notes'}</div><div class="detail-val">${m['कैफियत'] || '—'}</div></div>
@@ -5018,6 +5029,8 @@ window.VANSAWALI_DATA = [
       document.getElementById('fSpouse').value = '';
       const sgAdd = document.getElementById('fSpouseGender');
       if (sgAdd) sgAdd.value = 'महिला';
+      const ssAdd = document.getElementById('fSpouseStatus');
+      if (ssAdd) ssAdd.value = 'जीवित';
       clearSpousePhoto();
       document.getElementById('fBirth').value = '';
       document.getElementById('fAddress').value = '';
@@ -5048,6 +5061,8 @@ window.VANSAWALI_DATA = [
       document.getElementById('fSpouse').value = m['जीवनसाथीको नाम'] || '';
       const sgEdit = document.getElementById('fSpouseGender');
       if (sgEdit) sgEdit.value = (m['जीवनसाथीको लिङ्ग'] === 'पुरुष' || m.spouseGender === 'पुरुष') ? 'पुरुष' : 'महिला';
+      const ssEdit = document.getElementById('fSpouseStatus');
+      if (ssEdit) ssEdit.value = (m['जीवनसाथीको अवस्था'] === 'स्वर्गीय' || m.spouseStatus === 'स्वर्गीय') ? 'स्वर्गीय' : 'जीवित';
       pendingSpousePhotoData = m.spousePhotoUrl || m['जीवनसाथीको फोटो'] || '';
       updateSpousePhotoPreview(pendingSpousePhotoData, (m['जीवनसाथीको नाम'] || '📷').charAt(0));
       document.getElementById('fBirth').value = m['जन्म वर्ष'] || '';
@@ -5084,6 +5099,7 @@ window.VANSAWALI_DATA = [
           'लिङ्ग': document.getElementById('fGender').value,
           'जीवनसाथीको नाम': document.getElementById('fSpouse').value.trim(),
           'जीवनसाथीको लिङ्ग': (document.getElementById('fSpouseGender')?.value || '').trim(),
+          'जीवनसाथीको अवस्था': (document.getElementById('fSpouseStatus')?.value || '').trim(),
           'जन्म वर्ष': document.getElementById('fBirth').value.trim(),
           'अवस्था': document.getElementById('fStatus').value,
           'ठेगाना': document.getElementById('fAddress').value.trim(),
@@ -5147,6 +5163,7 @@ window.VANSAWALI_DATA = [
         m['अवस्था'] = document.getElementById('fStatus').value;
         m['जीवनसाथीको नाम'] = document.getElementById('fSpouse').value.trim();
         m['जीवनसाथीको लिङ्ग'] = (document.getElementById('fSpouseGender')?.value || '').trim();
+        m['जीवनसाथीको अवस्था'] = (document.getElementById('fSpouseStatus')?.value || '').trim();
         m.spousePhotoUrl = pendingSpousePhotoData || '';
         m['जन्म वर्ष'] = document.getElementById('fBirth').value.trim();
         m['ठेगाना'] = document.getElementById('fAddress').value.trim();
@@ -5166,6 +5183,7 @@ window.VANSAWALI_DATA = [
           'लिङ्ग': document.getElementById('fGender').value,
           'जीवनसाथीको नाम': document.getElementById('fSpouse').value.trim(),
           'जीवनसाथीको लिङ्ग': (document.getElementById('fSpouseGender')?.value || '').trim(),
+          'जीवनसाथीको अवस्था': (document.getElementById('fSpouseStatus')?.value || '').trim(),
           'जन्म वर्ष': document.getElementById('fBirth').value.trim(),
           'अवस्था': document.getElementById('fStatus').value,
           'ठेगाना': document.getElementById('fAddress').value.trim(),
@@ -5252,6 +5270,7 @@ window.VANSAWALI_DATA = [
           const cGender = colOf(['लिङ्ग']);
           const cSpouse = colOf(['जीवनसाथीको नाम', 'जीवनसाथी']);
           const cSpouseGender = colOf(['जीवनसाथीको लिङ्ग', 'Spouse Gender']);
+          const cSpouseStatus = colOf(['जीवनसाथीको अवस्था', 'Spouse Status']);
           const cBirth = colOf(['जन्म वर्ष']);
           const cStatus = colOf(['अवस्था']);
           const cAddress = colOf(['ठेगाना']);
@@ -5275,6 +5294,7 @@ window.VANSAWALI_DATA = [
               'लिङ्ग': cell(r, cGender),
               'जीवनसाथीको नाम': cell(r, cSpouse),
               'जीवनसाथीको लिङ्ग': cell(r, cSpouseGender),
+              'जीवनसाथीको अवस्था': cell(r, cSpouseStatus),
               'जन्म वर्ष': cell(r, cBirth),
               'अवस्था': cell(r, cStatus),
               'ठेगाना': cell(r, cAddress),
@@ -5299,15 +5319,18 @@ window.VANSAWALI_DATA = [
           const oldPhotos = {};
           const oldSpousePhotos = {};
           const oldSpouseGenders = {};
+          const oldSpouseStatuses = {};
           members.forEach(m => {
             if (m.photoUrl) oldPhotos[m.ID] = m.photoUrl;
             if (m.spousePhotoUrl) oldSpousePhotos[m.ID] = m.spousePhotoUrl;
             if (m['जीवनसाथीको लिङ्ग']) oldSpouseGenders[m.ID] = m['जीवनसाथीको लिङ्ग'];
+            if (m['जीवनसाथीको अवस्था']) oldSpouseStatuses[m.ID] = m['जीवनसाथीको अवस्था'];
           });
           parsed.forEach(m => {
             if (oldPhotos[m.ID]) m.photoUrl = oldPhotos[m.ID];
             if (oldSpousePhotos[m.ID]) m.spousePhotoUrl = oldSpousePhotos[m.ID];
             if (oldSpouseGenders[m.ID] && !m['जीवनसाथीको लिङ्ग']) m['जीवनसाथीको लिङ्ग'] = oldSpouseGenders[m.ID];
+            if (oldSpouseStatuses[m.ID] && !m['जीवनसाथीको अवस्था']) m['जीवनसाथीको अवस्था'] = oldSpouseStatuses[m.ID];
           });
           pendingImport = { members: parsed, errors };
           const box = document.getElementById('importPreview');
@@ -5416,6 +5439,7 @@ window.VANSAWALI_DATA = [
         mem['बुबा/आमाको नाम'] = mem.parentName || ''; mem['लिङ्ग'] = mem.gender || 'पुरुष';
         mem['जीवनसाथीको नाम'] = mem.spouse || '';
         mem['जीवनसाथीको लिङ्ग'] = mem.spouseGender || mem['जीवनसाथीको लिङ्ग'] || '';
+        mem['जीवनसाथीको अवस्था'] = mem.spouseStatus || mem['जीवनसाथीको अवस्था'] || '';
         mem['जन्म वर्ष'] = mem.birthYear ? String(mem.birthYear) : '';
         mem['अवस्था'] = mem.status || 'जीवित'; mem['ठेगाना'] = mem.address || ''; mem['कैफियत'] = mem.remarks || '';
         mem['पुस्ता नं'] = mem.generation ? `पुस्ता ${numToNepali(mem.generation)}` : '';
@@ -5427,6 +5451,7 @@ window.VANSAWALI_DATA = [
         if (idx < 0) { showToast('Target member भेटिएन: ' + p.targetId); return; }
         mem.ID = p.targetId; mem['सदस्य आईडी'] = p.targetId;
         if (!mem.photoUrl) mem.photoUrl = members[idx].photoUrl || '';
+        if (!mem['जीवनसाथीको अवस्था'] && members[idx]['जीवनसाथीको अवस्था']) mem['जीवनसाथीको अवस्था'] = members[idx]['जीवनसाथीको अवस्था'];
         mem['Chart Node'] = `${mem['पूरा नाम']} (${p.targetId})`;
         mem['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
         if (parent) mem['बुबा/आमाको नाम'] = parent['पूरा नाम'];
@@ -5459,7 +5484,7 @@ window.VANSAWALI_DATA = [
 
     async function exportCSV() {
       if (!(await requireAdmin(lang === 'ne' ? 'CSV Backup Download' : 'CSV Backup Download'))) return;
-      const headers = ['सदस्य आईडी','ID','पुस्ता नं','पूरा नाम','Parent ID','बुबा/आमाको नाम','लिङ्ग','जीवनसाथीको नाम','जीवनसाथीको लिङ्ग','जन्म वर्ष','अवस्था','ठेगाना','कैफियत','Chart Node','Chart Parent'];
+      const headers = ['सदस्य आईडी','ID','पुस्ता नं','पूरा नाम','Parent ID','बुबा/आमाको नाम','लिङ्ग','जीवनसाथीको नाम','जीवनसाथीको लिङ्ग','जीवनसाथीको अवस्था','जन्म वर्ष','अवस्था','ठेगाना','कैफियत','Chart Node','Chart Parent'];
       const escape = v => {
         const s = (v ?? '').toString();
         return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
