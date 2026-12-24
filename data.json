@@ -1,6 +1,6 @@
 {
-  "version": 174,
-  "updatedAt": "2026-12-23T16:55:25.559Z",
+  "version": 175,
+  "updatedAt": "2026-12-24T01:03:36.570Z",
   "updatedBy": "super-admin (website)",
   "members": [
     {
@@ -4602,7 +4602,9 @@
       "कैफियत": "",
       "Chart Node": "मुन्नी (M-269)",
       "Chart Parent": "लक्ष्मी प्रसाद (M-136)",
-      "photoUrl": ""
+      "photoUrl": "",
+      "जीवनसाथीको लिङ्ग": "पुरुष",
+      "spousePhotoUrl": ""
     },
     {
       "सदस्य आईडी": "M-270",
