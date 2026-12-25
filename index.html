@@ -884,6 +884,22 @@
       height: 100%;
       object-fit: cover;
     }
+    .child-row {
+      background: #FFFBF5;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .child-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
     .toast {
       position: absolute;
       bottom: 80px;
@@ -1321,6 +1337,15 @@
         <div class="form-group">
           <label id="lblFNote">कैफियत (Notes)</label>
           <input type="text" id="fNote" placeholder="थप जानकारी" />
+        </div>
+        <div id="childrenSection" style="display:none; margin-top:6px; margin-bottom:12px;">
+          <h4 style="font-size:14px; margin-bottom:4px;">👨‍👩‍👧‍👦 सन्तानहरू — एकै पटक Entry</h4>
+          <p style="font-size:11.5px; color:var(--text-muted); line-height:1.5; margin-bottom:10px;">
+            यही एउटै form बाट एकै पटक धेरै सन्तान थप्नुहोस् — पटक-पटक Add Child गर्नु पर्दैन।
+            खाली row आफैँ हट्छ। सबै सन्तान एउटै Save मा backup सहित database मा जान्छन्।
+          </p>
+          <div id="childrenRows"></div>
+          <button type="button" class="btn btn-secondary" style="width:100%;" onclick="addChildRow()">➕ अर्को सन्तान थप्नुहोस्</button>
         </div>
         <div id="requesterFields" style="display:none;">
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -4992,6 +5017,197 @@ window.VANSAWALI_DATA = [
       updatePhotoPreview('');
     }
 
+    let childPhotos = {};
+    let childRowSeq = 0;
+
+    function renumberChildRows() {
+      document.querySelectorAll('#childrenRows .child-row').forEach((row, i) => {
+        const no = row.querySelector('.child-row-no');
+        if (no) no.textContent = i + 1;
+      });
+    }
+
+    function addChildRow() {
+      const box = document.getElementById('childrenRows');
+      if (!box) return;
+      const idx = ++childRowSeq;
+      childPhotos[idx] = { self: '', spouse: '' };
+      const div = document.createElement('div');
+      div.className = 'child-row';
+      div.dataset.idx = idx;
+      div.innerHTML = `
+        <div class="child-row-head">
+          <span>👶 सन्तान <span class="child-row-no">1</span></span>
+          <button type="button" class="tb-btn" onclick="removeChildRow(this)">✖ हटाउनुहोस्</button>
+        </div>
+        <div class="form-group">
+          <label>पूरा नाम *</label>
+          <input type="text" class="cf-name" placeholder="सन्तानको नाम" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>लिङ्ग (Gender)</label>
+            <select class="cf-gender">
+              <option value="पुरुष" selected>पुरुष (Male)</option>
+              <option value="महिला">महिला (Female)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>अवस्था (Status)</label>
+            <select class="cf-status">
+              <option value="जीवित" selected>जीवित (Living)</option>
+              <option value="स्वर्गीय">स्वर्गीय (Deceased)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>जीवनसाथीको नाम (Spouse)</label>
+          <input type="text" class="cf-spouse" placeholder="जीवनसाथीको नाम (छैन भने खाली)" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>जीवनसाथीको लिङ्ग</label>
+            <select class="cf-spouse-gender">
+              <option value="महिला" selected>महिला (Female)</option>
+              <option value="पुरुष">पुरुष (Male)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>जीवनसाथीको अवस्था</label>
+            <select class="cf-spouse-status">
+              <option value="जीवित" selected>जीवित (Living)</option>
+              <option value="स्वर्गीय">स्वर्गीय (Deceased)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>जन्म वर्ष (Birth Year)</label>
+            <input type="text" class="cf-birth" placeholder="उदा: 2058" />
+          </div>
+          <div class="form-group">
+            <label>ठेगाना (Address)</label>
+            <input type="text" class="cf-address" placeholder="जिल्ला / पालिका" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>कैफियत (Notes)</label>
+          <input type="text" class="cf-note" placeholder="थप जानकारी" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="photo-upload-row" style="margin-bottom:0;">
+            <div class="photo-preview-circle cf-preview-self">📷</div>
+            <div style="flex:1;">
+              <div style="font-size:11.5px; font-weight:700; margin-bottom:4px;">फोटो</div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <label class="tb-btn" style="display:inline-block; margin:0;">
+                  📁 <span>छान्नुहोस्</span>
+                  <input type="file" class="cf-photo-self" accept="image/*" style="display:none;" onchange="handleChildPhotoUpload(event, ${idx}, 'self')" />
+                </label>
+                <button type="button" class="tb-btn cf-clear-self" style="display:none;" onclick="clearChildPhoto(${idx}, 'self')">✖</button>
+              </div>
+            </div>
+          </div>
+          <div class="photo-upload-row" style="margin-bottom:0;">
+            <div class="photo-preview-circle cf-preview-spouse">📷</div>
+            <div style="flex:1;">
+              <div style="font-size:11.5px; font-weight:700; margin-bottom:4px;">जीवनसाथीको फोटो</div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <label class="tb-btn" style="display:inline-block; margin:0;">
+                  📁 <span>छान्नुहोस्</span>
+                  <input type="file" class="cf-photo-spouse" accept="image/*" style="display:none;" onchange="handleChildPhotoUpload(event, ${idx}, 'spouse')" />
+                </label>
+                <button type="button" class="tb-btn cf-clear-spouse" style="display:none;" onclick="clearChildPhoto(${idx}, 'spouse')">✖</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      box.appendChild(div);
+      renumberChildRows();
+    }
+
+    function removeChildRow(btn) {
+      const row = btn.closest('.child-row');
+      if (!row) return;
+      delete childPhotos[row.dataset.idx];
+      row.remove();
+      renumberChildRows();
+    }
+
+    function updateChildPhotoPreview(idx, kind) {
+      const row = document.querySelector(`.child-row[data-idx="${idx}"]`);
+      if (!row) return;
+      const box = row.querySelector(kind === 'self' ? '.cf-preview-self' : '.cf-preview-spouse');
+      const btn = row.querySelector(kind === 'self' ? '.cf-clear-self' : '.cf-clear-spouse');
+      const url = (childPhotos[idx] && childPhotos[idx][kind]) || '';
+      if (url) {
+        box.innerHTML = `<img src="${url}" alt="child preview" />`;
+        if (btn) btn.style.display = 'inline-block';
+      } else {
+        box.textContent = '📷';
+        if (btn) btn.style.display = 'none';
+      }
+    }
+
+    function handleChildPhotoUpload(event, idx, kind) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      compressPhotoFile(file, dataUrl => {
+        if (!childPhotos[idx]) childPhotos[idx] = { self: '', spouse: '' };
+        childPhotos[idx][kind] = dataUrl;
+        updateChildPhotoPreview(idx, kind);
+      });
+    }
+
+    function clearChildPhoto(idx, kind) {
+      if (childPhotos[idx]) childPhotos[idx][kind] = '';
+      const row = document.querySelector(`.child-row[data-idx="${idx}"]`);
+      if (row) {
+        const input = row.querySelector(kind === 'self' ? '.cf-photo-self' : '.cf-photo-spouse');
+        if (input) input.value = '';
+      }
+      updateChildPhotoPreview(idx, kind);
+    }
+
+    function collectChildRows() {
+      const rows = [...document.querySelectorAll('#childrenRows .child-row')];
+      const children = [];
+      for (const row of rows) {
+        const idx = row.dataset.idx;
+        const name = row.querySelector('.cf-name').value.trim();
+        const spouse = row.querySelector('.cf-spouse').value.trim();
+        const birth = row.querySelector('.cf-birth').value.trim();
+        const address = row.querySelector('.cf-address').value.trim();
+        const note = row.querySelector('.cf-note').value.trim();
+        const photos = childPhotos[idx] || { self: '', spouse: '' };
+        if (!name) {
+          if (spouse || birth || address || note || photos.self || photos.spouse) {
+            return { error: lang === 'ne' ? 'सन्तान row मा नाम खाली छ — नाम लेख्नुहोस् वा row हटाउनुहोस्' : 'A child row has no name — enter a name or remove the row' };
+          }
+          continue;
+        }
+        children.push({
+          'सदस्य आईडी': '', 'ID': '',
+          'पुस्ता नं': '',
+          'पूरा नाम': name,
+          'Parent ID': '',
+          'बुबा/आमाको नाम': '',
+          'लिङ्ग': row.querySelector('.cf-gender').value,
+          'जीवनसाथीको नाम': spouse,
+          'जीवनसाथीको लिङ्ग': row.querySelector('.cf-spouse-gender').value,
+          'जीवनसाथीको अवस्था': row.querySelector('.cf-spouse-status').value,
+          'जन्म वर्ष': birth,
+          'अवस्था': row.querySelector('.cf-status').value,
+          'ठेगाना': address,
+          'कैफियत': note,
+          'Chart Node': '', 'Chart Parent': '',
+          'photoUrl': photos.self || '',
+          'spousePhotoUrl': photos.spouse || ''
+        });
+      }
+      return { children };
+    }
+
     function generateNextMemberId() {
       let maxNum = members.length;
       members.forEach(m => {
@@ -5032,6 +5248,12 @@ window.VANSAWALI_DATA = [
       const ssAdd = document.getElementById('fSpouseStatus');
       if (ssAdd) ssAdd.value = 'जीवित';
       clearSpousePhoto();
+      const childSec = document.getElementById('childrenSection');
+      if (childSec) childSec.style.display = 'block';
+      const childRowsBox = document.getElementById('childrenRows');
+      if (childRowsBox) childRowsBox.innerHTML = '';
+      childPhotos = {};
+      addChildRow();
       document.getElementById('fBirth').value = '';
       document.getElementById('fAddress').value = '';
       document.getElementById('fNote').value = '';
@@ -5063,6 +5285,11 @@ window.VANSAWALI_DATA = [
       if (sgEdit) sgEdit.value = (m['जीवनसाथीको लिङ्ग'] === 'पुरुष' || m.spouseGender === 'पुरुष') ? 'पुरुष' : 'महिला';
       const ssEdit = document.getElementById('fSpouseStatus');
       if (ssEdit) ssEdit.value = (m['जीवनसाथीको अवस्था'] === 'स्वर्गीय' || m.spouseStatus === 'स्वर्गीय') ? 'स्वर्गीय' : 'जीवित';
+      const childSecEdit = document.getElementById('childrenSection');
+      if (childSecEdit) childSecEdit.style.display = 'none';
+      const childRowsEdit = document.getElementById('childrenRows');
+      if (childRowsEdit) childRowsEdit.innerHTML = '';
+      childPhotos = {};
       pendingSpousePhotoData = m.spousePhotoUrl || m['जीवनसाथीको फोटो'] || '';
       updateSpousePhotoPreview(pendingSpousePhotoData, (m['जीवनसाथीको नाम'] || '📷').charAt(0));
       document.getElementById('fBirth').value = m['जन्म वर्ष'] || '';
@@ -5081,6 +5308,8 @@ window.VANSAWALI_DATA = [
       const reqEmail = (document.getElementById('subRequesterEmail')?.value || '').trim();
       if (!reqName) { showToast(lang === 'ne' ? 'तपाईंको नाम लेख्नुहोस्' : 'Please enter your name'); return; }
       if (!reqEmail || !reqEmail.includes('@')) { showToast(lang === 'ne' ? 'सही email लेख्नुहोस्' : 'Please enter a valid email'); return; }
+      const collectedKids = collectChildRows();
+      if (collectedKids.error) { showToast(collectedKids.error); return; }
       const submission = {
         type: 'paudel_submission',
         version: 1,
@@ -5107,7 +5336,8 @@ window.VANSAWALI_DATA = [
           'Chart Node': '', 'Chart Parent': '',
           'photoUrl': pendingPhotoData || '',
           'spousePhotoUrl': pendingSpousePhotoData || ''
-        }
+        },
+        children: collectedKids.children
       };
       const blob = new Blob([JSON.stringify(submission, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -5193,8 +5423,30 @@ window.VANSAWALI_DATA = [
           photoUrl: pendingPhotoData || '',
           spousePhotoUrl: pendingSpousePhotoData || ''
         });
+        // एउटै form बाट थपिएका सन्तानहरू — एउटै Save/backup मा जान्छन्
+        const collectedKids = collectChildRows();
+        if (collectedKids.error) {
+          members.pop();
+          showToast(collectedKids.error);
+          return;
+        }
+        let addedKids = 0;
+        const mainGenNum = nepaliToNum(genLabel) || genNum;
+        collectedKids.children.forEach(c => {
+          const nid = generateNextMemberId();
+          c['सदस्य आईडी'] = nid;
+          c.ID = nid;
+          c['Parent ID'] = customId;
+          c['बुबा/आमाको नाम'] = name;
+          c['पुस्ता नं'] = `पुस्ता ${numToNepali(mainGenNum + 1)}`;
+          c['Chart Node'] = `${c['पूरा नाम']} (${nid})`;
+          c['Chart Parent'] = `${name} (${customId})`;
+          members.push(c);
+          addedKids++;
+        });
         if (parentId) expandedNodes.add(parentId);
-        showToast(lang==='ne'?`नयाँ सदस्य ${customId} थपियो!`:`Added ${customId}!`);
+        if (addedKids) expandedNodes.add(customId);
+        showToast(lang==='ne' ? `नयाँ सदस्य ${customId} थपियो!` + (addedKids ? ` (+${addedKids} सन्तान)` : '') : `Added ${customId}!` + (addedKids ? ` (+${addedKids} children)` : ''));
       }
 
       const savedOk = await saveMembers(editId ? 'edit member' : 'add member');
@@ -5392,7 +5644,8 @@ window.VANSAWALI_DATA = [
             requesterName: data.requesterName || '',
             requesterEmail: data.requesterEmail || '',
             submittedAt: data.submittedAt || '',
-            member: mem
+            member: mem,
+            children: Array.isArray(data.children) ? data.children : []
           };
           const box = document.getElementById('approvalPreview');
           box.style.display = 'block';
@@ -5406,6 +5659,7 @@ window.VANSAWALI_DATA = [
                 ${lang === 'ne' ? 'नाम' : 'Name'}: <b>${name}</b> • ${mem['लिङ्ग'] || mem.gender || ''} • ${mem['अवस्था'] || mem.status || ''}<br/>
                 ${lang === 'ne' ? 'बुबा/आमा' : 'Parent'}: ${mem['बुबा/आमाको नाम'] || mem.parentName || '—'} (${mem['Parent ID'] || mem.parentId || 'Root'})<br/>
                 ${lang === 'ne' ? 'जीवनसाथी' : 'Spouse'}: ${mem['जीवनसाथीको नाम'] || mem.spouse || '—'} • ${lang === 'ne' ? 'जन्म वर्ष' : 'Birth'}: ${mem['जन्म वर्ष'] || mem.birthYear || '—'}
+                ${pendingSubmission.children.length ? `<br/>${lang === 'ne' ? 'सन्तानहरू' : 'Children'}: <b>${pendingSubmission.children.length}</b> — ${pendingSubmission.children.map(c => c['पूरा नाम'] || c.name || '').join(', ')}` : ''}
               </div>
               <div class="btn-row">
                 <button class="btn btn-secondary" onclick="rejectSubmission()">${lang === 'ne' ? 'Reject गर्नुहोस्' : 'Reject'}</button>
@@ -5466,6 +5720,44 @@ window.VANSAWALI_DATA = [
         mem['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
         if (parent) mem['बुबा/आमाको नाम'] = parent['पूरा नाम'];
         members.push(mem);
+        // एउटै submission मा आएका सन्तानहरू पनि सँगै थप्ने (Parent = नयाँ main member)
+        (Array.isArray(p.children) ? p.children : []).forEach(cm0 => {
+          const c = Object.assign({}, cm0);
+          if (!c['पूरा नाम'] && c.name) {
+            c['पूरा नाम'] = c.name;
+            c['Parent ID'] = c.parentId || '';
+            c['बुबा/आमाको नाम'] = c.parentName || '';
+            c['लिङ्ग'] = c.gender || 'पुरुष';
+            c['जीवनसाथीको नाम'] = c.spouse || '';
+            c['जीवनसाथीको लिङ्ग'] = c.spouseGender || '';
+            c['जीवनसाथीको अवस्था'] = c.spouseStatus || '';
+            c['जन्म वर्ष'] = c.birthYear ? String(c.birthYear) : '';
+            c['अवस्था'] = c.status || 'जीवित';
+            c['ठेगाना'] = c.address || '';
+            c['कैफियत'] = c.remarks || '';
+          }
+          if (!(c['पूरा नाम'] || '').trim()) return;
+          const cid = generateNextMemberId();
+          c.ID = cid; c['सदस्य आईडी'] = cid;
+          c['Parent ID'] = nid;
+          c['बुबा/आमाको नाम'] = mem['पूरा नाम'];
+          if (!c['लिङ्ग']) c['लिङ्ग'] = 'पुरुष';
+          if (!c['अवस्था']) c['अवस्था'] = 'जीवित';
+          if (!c['जीवनसाथीको नाम']) c['जीवनसाथीको नाम'] = '';
+          if (!c['जीवनसाथीको लिङ्ग']) c['जीवनसाथीको लिङ्ग'] = '';
+          if (!c['जीवनसाथीको अवस्था']) c['जीवनसाथीको अवस्था'] = '';
+          if (!c['जन्म वर्ष']) c['जन्म वर्ष'] = '';
+          if (!c['ठेगाना']) c['ठेगाना'] = '';
+          if (!c['कैफियत']) c['कैफियत'] = '';
+          if (!c.photoUrl) c.photoUrl = '';
+          if (!c.spousePhotoUrl) c.spousePhotoUrl = '';
+          if (!c['पुस्ता नं'] || !nepaliToNum(c['पुस्ता नं'])) {
+            c['पुस्ता नं'] = `पुस्ता ${numToNepali(nepaliToNum(mem['पुस्ता नं']) + 1)}`;
+          }
+          c['Chart Node'] = `${c['पूरा नाम']} (${cid})`;
+          c['Chart Parent'] = `${mem['पूरा नाम']} (${nid})`;
+          members.push(c);
+        });
       }
       const ok = await saveMembers((p.mode === 'edit' ? 'approve edit ' : 'approve addition ') + (mem.ID || p.tempId));
       if (!ok) {
