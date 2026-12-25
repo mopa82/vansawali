@@ -4518,7 +4518,11 @@ window.VANSAWALI_DATA = [
         return true;
       } catch (e) {
         let msg = e.message;
-        if (msg.includes('(403)')) {
+        if (msg.toLowerCase().includes('rate limit')) {
+          msg = lang === 'ne'
+            ? 'GitHub API rate limit पुग्यो — केही बेर (१ घण्टा) पर्खेर फेरि Save गर्नुहोस्। Form मा भरेको data हराउँदैन, यो tab नबन्द गर्नुहोस्।'
+            : 'GitHub API rate limit reached — wait a while (about an hour) and save again. Your form entries are kept — do not close this tab.';
+        } else if (msg.includes('(403)')) {
           msg = lang === 'ne'
             ? 'Token लाई write permission छैन। नयाँ token बनाउनुहोस्: Contents = Read and write, repo = vansawali.'
             : 'Token lacks write permission. Create a new token with Contents: Read and write on repo vansawali.';
@@ -5214,6 +5218,7 @@ window.VANSAWALI_DATA = [
     function collectChildRows() {
       const rows = [...document.querySelectorAll('#childrenRows .child-row')];
       const children = [];
+      let skipped = 0;
       for (const row of rows) {
         const idx = row.dataset.idx;
         const name = row.querySelector('.cf-name').value.trim();
@@ -5223,9 +5228,8 @@ window.VANSAWALI_DATA = [
         const note = row.querySelector('.cf-note').value.trim();
         const photos = childPhotos[idx] || { self: '', spouse: '' };
         if (!name) {
-          if (spouse || birth || address || note || photos.self || photos.spouse) {
-            return { error: lang === 'ne' ? 'सन्तान row मा नाम खाली छ — नाम लेख्नुहोस् वा row हटाउनुहोस्' : 'A child row has no name — enter a name or remove the row' };
-          }
+          // नाम नभएको row ले पूरै save रोक्दैन — skip गर्छ (warning पछि देखाइन्छ)
+          if (spouse || birth || address || note || photos.self || photos.spouse) skipped++;
           continue;
         }
         children.push({
@@ -5247,7 +5251,7 @@ window.VANSAWALI_DATA = [
           'spousePhotoUrl': photos.spouse || ''
         });
       }
-      return { children };
+      return { children, skipped };
     }
 
     function generateNextMemberId() {
@@ -5351,7 +5355,6 @@ window.VANSAWALI_DATA = [
       if (!reqName) { showToast(lang === 'ne' ? 'तपाईंको नाम लेख्नुहोस्' : 'Please enter your name'); return; }
       if (!reqEmail || !reqEmail.includes('@')) { showToast(lang === 'ne' ? 'सही email लेख्नुहोस्' : 'Please enter a valid email'); return; }
       const collectedKids = collectChildRows();
-      if (collectedKids.error) { showToast(collectedKids.error); return; }
       const submission = {
         type: 'paudel_submission',
         version: 1,
@@ -5391,8 +5394,8 @@ window.VANSAWALI_DATA = [
       closeModal('formModal');
       submissionMode = false;
       showToast(lang === 'ne'
-        ? 'Submission file download भयो — Super Admin लाई पठाउनुहोस्। Approve भएपछि data जोडिनेछ।'
-        : 'Submission file downloaded — please send it to the Super Admin. Data joins after approval.');
+        ? 'Submission file download भयो — Super Admin लाई पठाउनुहोस्। Approve भएपछि data जोडिनेछ।' + (collectedKids.skipped ? ` (नाम नभएका ${collectedKids.skipped} row छोडियो)` : '') + (collectedKids.children.length ? ` (+${collectedKids.children.length} सन्तान)` : '')
+        : 'Submission file downloaded — please send it to the Super Admin. Data joins after approval.' + (collectedKids.skipped ? ` (${collectedKids.skipped} unnamed row(s) skipped)` : '') + (collectedKids.children.length ? ` (+${collectedKids.children.length} children)` : ''));
     }
 
     async function saveMember() {
@@ -5475,11 +5478,6 @@ window.VANSAWALI_DATA = [
         });
         // एउटै form बाट थपिएका सन्तानहरू — एउटै Save/backup मा जान्छन्
         const collectedKids = collectChildRows();
-        if (collectedKids.error) {
-          members.pop();
-          showToast(collectedKids.error);
-          return;
-        }
         let addedKids = 0;
         const mainGenNum = nepaliToNum(genLabel) || genNum;
         collectedKids.children.forEach(c => {
@@ -5496,7 +5494,7 @@ window.VANSAWALI_DATA = [
         });
         if (parentId) expandedNodes.add(parentId);
         if (addedKids) expandedNodes.add(customId);
-        showToast(lang==='ne' ? `नयाँ सदस्य ${customId} थपियो!` + (addedKids ? ` (+${addedKids} सन्तान)` : '') : `Added ${customId}!` + (addedKids ? ` (+${addedKids} children)` : ''));
+        showToast(lang==='ne' ? `नयाँ सदस्य ${customId} थपियो!` + (addedKids ? ` (+${addedKids} सन्तान)` : '') + (collectedKids.skipped ? ` — नाम नभएका ${collectedKids.skipped} row छोडियो` : '') : `Added ${customId}!` + (addedKids ? ` (+${addedKids} children)` : '') + (collectedKids.skipped ? ` — ${collectedKids.skipped} unnamed row(s) skipped` : ''));
       }
 
       const savedOk = await saveMembers(editId ? 'edit member' : 'add member');
