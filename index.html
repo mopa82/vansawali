@@ -4309,8 +4309,21 @@ window.VANSAWALI_DATA = [
       } catch (e) { /* offline/file:// — embedded fallback chal्छ */ }
     }
 
+    // Login localStorage मा राखिन्छ — नयाँ tab/device मा पनि login बाँकी रहन्छ
+    // (sessionStorage tab अनुसार हराउँथ्यो, जसले save fail गराउँथ्यो)।
+    function getAdminToken() {
+      try { return localStorage.getItem('paudel_gh_token') || sessionStorage.getItem('paudel_gh_token'); } catch (e) { return null; }
+    }
+    function setAdminSession(token) {
+      try { localStorage.setItem('paudel_gh_token', token); localStorage.setItem('paudel_admin_ok', '1'); } catch (e) {}
+      try { sessionStorage.setItem('paudel_gh_token', token); sessionStorage.setItem('paudel_admin_ok', '1'); } catch (e) {}
+    }
+    function clearAdminSession() {
+      try { localStorage.removeItem('paudel_gh_token'); localStorage.removeItem('paudel_admin_ok'); } catch (e) {}
+      try { sessionStorage.removeItem('paudel_gh_token'); sessionStorage.removeItem('paudel_admin_ok'); } catch (e) {}
+    }
     function isAdmin() {
-      try { return sessionStorage.getItem('paudel_admin_ok') === '1'; } catch (e) { return false; }
+      try { return localStorage.getItem('paudel_admin_ok') === '1' || sessionStorage.getItem('paudel_admin_ok') === '1'; } catch (e) { return false; }
     }
 
     function applyAdminMode() {
@@ -4326,10 +4339,7 @@ window.VANSAWALI_DATA = [
     function toggleAdminPanel() {
       if (isAdmin()) {
         if (!confirm(lang === 'ne' ? 'Admin logout गर्ने?' : 'Logout from admin?')) return;
-        try {
-          sessionStorage.removeItem('paudel_gh_token');
-          sessionStorage.removeItem('paudel_admin_ok');
-        } catch (e) {}
+        clearAdminSession();
         applyAdminMode();
         showToast(lang === 'ne' ? 'Admin logout भयो' : 'Admin logged out');
         return;
@@ -4363,8 +4373,7 @@ window.VANSAWALI_DATA = [
         if (!ok) throw new Error(lang === 'ne'
           ? 'यो token ले repo मा write गर्न सक्दैन। Contents: Read/Write भएको Fine-grained token प्रयोग गर्नुहोस्।'
           : 'This token cannot write to the repo. Use a fine-grained token with Contents: Read/Write.');
-        sessionStorage.setItem('paudel_gh_token', token);
-        sessionStorage.setItem('paudel_admin_ok', '1');
+        setAdminSession(token);
         input.value = '';
         applyAdminMode();
         closeModal('adminModal');
@@ -4380,15 +4389,12 @@ window.VANSAWALI_DATA = [
 
     async function validateAdminSession() {
       let token = null;
-      try { token = sessionStorage.getItem('paudel_gh_token'); } catch (e) {}
+      try { token = getAdminToken(); } catch (e) {}
       if (!token) { applyAdminMode(); return; }
       try {
         if (await validateToken(token)) { applyAdminMode(); return; }
       } catch (e) {}
-      try {
-        sessionStorage.removeItem('paudel_gh_token');
-        sessionStorage.removeItem('paudel_admin_ok');
-      } catch (e) {}
+      clearAdminSession();
       applyAdminMode();
     }
 
@@ -4402,7 +4408,7 @@ window.VANSAWALI_DATA = [
       reason = reason || 'update family data';
       if (committing) { showToast(lang === 'ne' ? 'Save हुँदैछ…' : 'Saving…'); return false; }
       let token = null;
-      try { token = sessionStorage.getItem('paudel_gh_token'); } catch (e) {}
+      try { token = getAdminToken(); } catch (e) {}
       if (!token || !isAdmin()) {
         showToast(lang === 'ne' ? 'Admin login गर्नुहोस्' : 'Please admin login first');
         return false;
@@ -4416,6 +4422,42 @@ window.VANSAWALI_DATA = [
         'X-GitHub-Api-Version': '2022-11-28'
       };
       const putFile = async (path, base64Content, sha, message) => {
+        // Contents API ले ~1MB भन्दा ठूलो file लिँदैन — ठूलो भए Git Data API (blob/tree/commit)
+        if (base64Content.length > 850000) {
+          const fail = async (label, res) => {
+            const t = await res.text();
+            throw new Error(`GitHub save fail (${label} ${res.status}) ${t.slice(0, 140)}`);
+          };
+          let r = await fetch(`https://api.github.com/repos/${repo}/git/blobs`, {
+            method: 'POST', headers,
+            body: JSON.stringify({ content: base64Content, encoding: 'base64' })
+          });
+          if (!r.ok) await fail('blob', r);
+          const blob = await r.json();
+          r = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/main`, { headers });
+          if (!r.ok) await fail('ref', r);
+          const headSha = (await r.json()).object.sha;
+          r = await fetch(`https://api.github.com/repos/${repo}/git/commits/${headSha}`, { headers });
+          if (!r.ok) await fail('commit', r);
+          const baseTree = (await r.json()).tree.sha;
+          r = await fetch(`https://api.github.com/repos/${repo}/git/trees`, {
+            method: 'POST', headers,
+            body: JSON.stringify({ base_tree: baseTree, tree: [{ path, mode: '100644', type: 'blob', sha: blob.sha }] })
+          });
+          if (!r.ok) await fail('tree', r);
+          const tree = await r.json();
+          r = await fetch(`https://api.github.com/repos/${repo}/git/commits`, {
+            method: 'POST', headers,
+            body: JSON.stringify({ message, tree: tree.sha, parents: [headSha] })
+          });
+          if (!r.ok) await fail('newcommit', r);
+          const newCommit = await r.json();
+          r = await fetch(`https://api.github.com/repos/${repo}/git/refs/heads/main`, {
+            method: 'PATCH', headers, body: JSON.stringify({ sha: newCommit.sha })
+          });
+          if (!r.ok) await fail('refupdate', r);
+          return { content: { sha: blob.sha } };
+        }
         const body = { message, content: base64Content, branch: 'main' };
         if (sha) body.sha = sha;
         const r = await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
@@ -4952,19 +4994,18 @@ window.VANSAWALI_DATA = [
       }
     }
 
-    function compressPhotoFile(file, onDone) {
+    function compressPhotoFile(file, onDone, maxDim = 400, quality = 0.75) {
       const reader = new FileReader();
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 400;
           let w = img.width, h = img.height;
           const scale = Math.min(1, maxDim / Math.max(w, h));
           w = Math.round(w * scale); h = Math.round(h * scale);
           const canvas = document.createElement('canvas');
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          onDone(canvas.toDataURL('image/jpeg', 0.75));
+          onDone(canvas.toDataURL('image/jpeg', quality));
         };
         img.onerror = () => onDone(e.target.result);
         img.src = e.target.result;
@@ -5152,11 +5193,12 @@ window.VANSAWALI_DATA = [
     function handleChildPhotoUpload(event, idx, kind) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+      // सन्तान photo हरू सानो compress — bulk save मा file size सीमा ननाघोस्
       compressPhotoFile(file, dataUrl => {
         if (!childPhotos[idx]) childPhotos[idx] = { self: '', spouse: '' };
         childPhotos[idx][kind] = dataUrl;
         updateChildPhotoPreview(idx, kind);
-      });
+      }, 300, 0.7);
     }
 
     function clearChildPhoto(idx, kind) {
@@ -5355,7 +5397,7 @@ window.VANSAWALI_DATA = [
 
     async function saveMember() {
       const name = document.getElementById('fName').value.trim();
-      const customId = document.getElementById('fMemberId').value.trim();
+      let customId = document.getElementById('fMemberId').value.trim();
       const customGen = document.getElementById('fGeneration').value.trim();
       if (!name) { showToast(lang==='ne'?'कृपया नाम लेख्नुहोस्':'Please enter a name'); return; }
       if (!customId) { showToast(lang==='ne'?'कृपया सदस्य ID लेख्नुहोस्':'Please enter Member ID'); return; }
@@ -5363,8 +5405,16 @@ window.VANSAWALI_DATA = [
       const editId = document.getElementById('editId').value;
       const duplicate = members.find(x => x.ID.toLowerCase() === customId.toLowerCase() && x.ID !== editId);
       if (duplicate) {
-        showToast(lang==='ne'?`ID "${customId}" पहिले नै प्रयोगमा छ`:`ID "${customId}" already exists`);
-        return;
+        if (!editId) {
+          // Add mode मा purano tab को ID duplicate भए नयाँ ID आफैँ बनाउने (save रोकिँदैन)
+          const oldId = customId;
+          customId = generateNextMemberId();
+          document.getElementById('fMemberId').value = customId;
+          showToast(lang==='ne' ? `ID "${oldId}" पहिले नै थियो — नयाँ ID ${customId} दिइयो` : `ID "${oldId}" already existed — new ID ${customId} assigned`, 6000);
+        } else {
+          showToast(lang==='ne'?`ID "${customId}" पहिले नै प्रयोगमा छ`:`ID "${customId}" already exists`);
+          return;
+        }
       }
 
       const parentId = document.getElementById('fParent').value;
@@ -5485,7 +5535,7 @@ window.VANSAWALI_DATA = [
       if (isAdmin()) {
         // Session अझै valid छ कि भनेर GitHub बाट confirm गर्ने
         let token = null;
-        try { token = sessionStorage.getItem('paudel_gh_token'); } catch (e) {}
+        try { token = getAdminToken(); } catch (e) {}
         if (token && await validateToken(token)) return true;
       }
       showToast(lang === 'ne'
