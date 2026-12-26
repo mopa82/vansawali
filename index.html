@@ -5466,6 +5466,20 @@ window.VANSAWALI_DATA = [
       document.getElementById('formModal').classList.add('open');
     }
 
+    // Submission file download भएपछि WhatsApp मा summary + file पठाउने prompt
+    function showWhatsAppPrompt(summary) {
+      const old = document.getElementById('whatsappPromptBar');
+      if (old) old.remove();
+      const bar = document.createElement('div');
+      bar.id = 'whatsappPromptBar';
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;background:#fff;border:2px solid #25D366;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.25);padding:12px 16px;max-width:92vw;text-align:center;';
+      const href = 'https://wa.me/919410522049?text=' + encodeURIComponent(summary);
+      bar.innerHTML = '<div style="font-size:13px;margin-bottom:8px;">✅ Submission file download भयो — अब WhatsApp मा file attach गरेर पठाउनुहोस्:</div>'
+        + '<a href="' + href + '" target="_blank" rel="noopener" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:11px 22px;border-radius:999px;">💬 WhatsApp खोल्नुहोस्</a>'
+        + '<button type="button" onclick="this.parentElement.remove()" style="margin-left:8px;border:1px solid #ccc;background:#fff;border-radius:999px;padding:9px 14px;cursor:pointer;font-size:13px;">✖ बन्द</button>';
+      document.body.appendChild(bar);
+    }
+
     function submitForApproval(name, parent, genLabel) {
       const reqName = (document.getElementById('subRequesterName')?.value || '').trim();
       const reqEmail = (document.getElementById('subRequesterEmail')?.value || '').trim();
@@ -5501,6 +5515,15 @@ window.VANSAWALI_DATA = [
         },
         children: collectedKids.children
       };
+      const childNames = collectedKids.children.map(c => c['पूरा नाम']).join(', ');
+      const summaryLines = [
+        '🙏 पौडेल वंशावली — नयाँ सदस्य Submission',
+        'नाम: ' + name,
+        'पुस्ता: ' + genLabel,
+        'बुबा/आमा: ' + (parent ? parent['पूरा नाम'] + ' (' + parent.ID + ')' : 'मूल पुर्खा (Root)'),
+        'Temp ID: ' + submission.tempId
+      ];
+      if (childNames) summaryLines.push('साथमा सन्तानहरू: ' + childNames);
       const blob = new Blob([JSON.stringify(submission, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -5510,6 +5533,7 @@ window.VANSAWALI_DATA = [
       URL.revokeObjectURL(url);
       closeModal('formModal');
       submissionMode = false;
+      showWhatsAppPrompt(summaryLines.join('\n'));
       showToast(lang === 'ne'
         ? 'Submission file download भयो — Super Admin लाई पठाउनुहोस्। Approve भएपछि data जोडिनेछ।' + (collectedKids.skipped ? ` (नाम नभएका ${collectedKids.skipped} row छोडियो)` : '') + (collectedKids.children.length ? ` (+${collectedKids.children.length} सन्तान)` : '')
         : 'Submission file downloaded — please send it to the Super Admin. Data joins after approval.' + (collectedKids.skipped ? ` (${collectedKids.skipped} unnamed row(s) skipped)` : '') + (collectedKids.children.length ? ` (+${collectedKids.children.length} children)` : ''));
