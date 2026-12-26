@@ -4872,7 +4872,6 @@ window.VANSAWALI_DATA = [
             <div class="avatar ${isFemale ? 'female' : ''}">${m.photoUrl ? `<img src="${m.photoUrl}" alt="${m['पूरा नाम']}" />` : initial}</div>
             <div class="member-info">
               <div class="member-name">${m['पूरा नाम']}</div>
-              <div class="member-roman">${neToLatin(m['पूरा नाम'])}</div>
               <div class="member-meta">${m.ID} • ${m['पुस्ता नं']} ${m['बुबा/आमाको नाम'] ? '• ' + m['बुबा/आमाको नाम'] : ''}</div>
             </div>
             <span class="status-pill ${isLiving ? 'living' : 'deceased'}">${m['अवस्था']}</span>
@@ -5039,7 +5038,6 @@ window.VANSAWALI_DATA = [
             </div>
             <div>
               <h3 style="font-size:18px;">${m['पूरा नाम']}</h3>
-              <div style="font-size:12px; color:var(--text-muted);">${neToLatin(m['पूरा नाम'])}</div>
               <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${m.ID} • ${m['पुस्ता नं']}</div>
             </div>
           </div>
