@@ -790,6 +790,11 @@
       border-radius: 999px;
       margin: 0 auto 12px;
     }
+    .contribute-btn { background: linear-gradient(135deg, #F59E0B, #D97706); border: 1px solid rgba(255,255,255,.5); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 2px 8px rgba(217,119,6,.35); }
+    .contribute-btn:active { transform: scale(.96); }
+    #contributeModal .modal-sheet { max-width: 440px; }
+    .contribute-form textarea { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 14px; font-family: inherit; resize: vertical; background: #fff; }
+    .wa-send-btn { display: block; background: #25D366; color: #fff; text-decoration: none; font-weight: 800; font-size: 16px; padding: 14px 18px; border-radius: 14px; text-align: center; margin-top: 4px; }
     .detail-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1083,6 +1088,7 @@
         </div>
       </div>
       <div class="app-bar-actions">
+        <button class="contribute-btn" onclick="openContributeModal()">🤝 Contribute</button>
         <button class="icon-btn" id="adminBtn" title="Admin Login" onclick="toggleAdminPanel()">🔒</button>
         <button class="lang-pill" id="langToggle" onclick="toggleLang()">EN / ने</button>
         <button class="icon-btn admin-only" title="Export CSV (Admin only)" onclick="exportCSV()">📥</button>
@@ -1272,6 +1278,35 @@
         <div class="btn-row">
           <button class="btn btn-secondary" onclick="closeModal('adminModal')">रद्द गर्नुहोस्</button>
           <button class="btn btn-primary" id="adminLoginBtn" onclick="loginAdmin()">Login गर्नुहोस्</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contribute Modal -->
+    <div class="modal-backdrop" id="contributeModal" onclick="if(event.target===this) closeModal('contributeModal')">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <div style="text-align:center;">
+          <img src="assets/logo.png" alt="" style="width:60px;height:60px;object-fit:contain;">
+          <h3 style="margin:6px 0 4px;color:var(--primary-dark);">🙏 वंशावली अभियानलाई साथ दिनुहोस्</h3>
+          <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin:0 0 12px;">यो हजुरको स्वेच्छाले गर्ने योगदान हो — रकम मात्र होइन, तपाईंसँग भएका पुस्तक, टिपोट, फोटो-कागजातहरू र ज्ञान पनि वंशावलीको विकास र संरक्षणमा ठूलो सहयोग हुन्छ। आफ्नो क्षमता अनुसार जुनसुकै तवरले योगदान गर्नुहोस्।</p>
+        </div>
+        <div class="form-group">
+          <label>तपाईंको नाम *</label>
+          <input type="text" id="contributeName" placeholder="तपाईंको नाम">
+        </div>
+        <div class="form-group">
+          <label>योगदान रकम (रू) — ऐच्छिक</label>
+          <input type="number" id="contributeAmount" placeholder="रकम (सामग्री/ज्ञान भए खाली छोड्नुहोस्)" min="1">
+        </div>
+        <div class="form-group contribute-form">
+          <label>सन्देश (ऐच्छिक)</label>
+          <textarea id="contributeMsg" rows="2" placeholder="तपाईंसँग भएको पुस्तक/टिपोट/सामग्री बारे लेख्नुहोस्"></textarea>
+        </div>
+        <a class="wa-send-btn" href="#" target="_blank" rel="noopener" onclick="return sendContributeWhatsApp(event)">💬 WhatsApp मा पठाउनुहोस्</a>
+        <p style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.55;margin-top:10px;">Reply मा हामी तपाईंले आग्रह गरे अनुसारको payment details पठाइदिनेछौं।</p>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="closeModal('contributeModal')">बन्द गर्नुहोस्</button>
         </div>
       </div>
     </div>
@@ -5464,6 +5499,31 @@ window.VANSAWALI_DATA = [
       updatePhotoPreview(pendingPhotoData, (m['पूरा नाम'] || '📷').charAt(0));
       populateParentSelect(m['Parent ID'] || '');
       document.getElementById('formModal').classList.add('open');
+    }
+
+    function openContributeModal() {
+      document.getElementById('contributeModal').classList.add('open');
+    }
+
+    function sendContributeWhatsApp(e) {
+      const nameEl = document.getElementById('contributeName');
+      const name = nameEl.value.trim();
+      if (!name) {
+        nameEl.style.borderColor = '#DC2626';
+        nameEl.focus();
+        showToast(lang === 'ne' ? 'कृपया आफ्नो नाम लेख्नुहोस्' : 'Please enter your name');
+        e.preventDefault();
+        return false;
+      }
+      nameEl.style.borderColor = '';
+      const amt = document.getElementById('contributeAmount').value.trim();
+      const msg = document.getElementById('contributeMsg').value.trim();
+      const lines = ['नमस्ते, म ' + name + ' हुँ।', 'म पौडेल वंशावली project मा contribute गर्न चाहन्छु।'];
+      if (amt) lines.push('रकम: रू ' + amt);
+      if (msg) lines.push(msg);
+      lines.push('धन्यवाद।');
+      e.currentTarget.href = 'https://wa.me/919410522049?text=' + encodeURIComponent(lines.join('\n'));
+      return true;
     }
 
     // Submission file download भएपछि WhatsApp मा summary + file पठाउने prompt
