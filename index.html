@@ -4830,6 +4830,10 @@ window.VANSAWALI_DATA = [
       return s.replace(/\s+/g, ' ').trim();
     }
 
+    function consonantSkeleton(s) {
+      return String(s).replace(/[^bcdfghjklmnpqrstvwxyz0-9]/g, '');
+    }
+
     function memberMatchesSearch(m, qRaw) {
       if (!qRaw) return true;
       const hayNe = `${m.ID} ${m['पूरा नाम']} ${m['जीवनसाथीको नाम']||''} ${m['बुबा/आमाको नाम']||''}`.toLowerCase();
@@ -4837,7 +4841,10 @@ window.VANSAWALI_DATA = [
       const qLat = normalizeSearchText(qRaw);
       if (!qLat) return false;
       const hayLat = normalizeSearchText(`${m['पूरा नाम']} ${m['जीवनसाथीको नाम']||''} ${m['बुबा/आमाको नाम']||''} ${m.ID}`);
-      return hayLat.includes(qLat);
+      if (hayLat.includes(qLat)) return true;
+      // Schwa फरक पनि मिलाउने: "ramchandra" खोज्दा "ramachandra" भेट्टिने
+      const qSkel = consonantSkeleton(qLat);
+      return qSkel.length >= 3 && consonantSkeleton(hayLat).includes(qSkel);
     }
 
     function renderMembers() {
