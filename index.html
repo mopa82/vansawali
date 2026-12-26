@@ -1031,6 +1031,11 @@
       .side-item.active { background: #fff; color: var(--primary-dark); }
       .side-item .nav-icon { font-size: 18px; }
       .side-footer { margin-top: auto; font-size: 11px; line-height: 1.6; opacity: 0.75; }
+      .side-download { display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, #F59E0B, #D97706); color: #fff; text-decoration: none; border-radius: 14px; padding: 11px 13px; font-size: 13px; margin-top: 10px; }
+      .side-download:hover { filter: brightness(1.07); }
+      .side-download .sd-icon { font-size: 20px; flex: none; }
+      .side-download .sd-text { display: flex; flex-direction: column; line-height: 1.3; }
+      .side-download .sd-text small { font-size: 10.5px; opacity: .88; font-weight: 600; }
       .bottom-nav { display: none; }
       .screen.active { max-width: 1180px; }
       #genList { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
@@ -1074,6 +1079,10 @@
         <button class="side-item nav-item-side" data-tab="members" onclick="switchTab('members')"><span class="nav-icon">👥</span><span class="js-nav-members">सदस्यहरू</span></button>
         <button class="side-item nav-item-side" data-tab="backup" onclick="switchTab('backup')"><span class="nav-icon">💾</span><span class="js-nav-backup">ब्याकअप</span></button>
       </nav>
+      <a class="side-download" href="https://github.com/paudyal-mohan/vansawali/releases/latest/download/Paudel-Vansawali.apk">
+        <span class="sd-icon">📱</span>
+        <span class="sd-text"><b>Android App Download</b><small>Free • Auto-update सहित</small></span>
+      </a>
       <div class="side-footer">Paudel Vansawali<br/><span id="sideStats">Offline family tree</span></div>
     </aside>
 
@@ -1190,6 +1199,12 @@
 
       <!-- Screen 4: Backup & Settings -->
       <section id="screen-backup" class="screen">
+        <div class="backup-card" style="border-color:#F59E0B;background:linear-gradient(135deg,#FFF7ED,#FFFBEB);">
+          <h3>📱 Android App Download गर्नुहोस्</h3>
+          <p>Offline चल्ने, auto-update हुने Android app — Tree, खोज र photo हरू phone मै।<br/><span style="opacity:.85">Offline family tree app with auto-update — download free.</span></p>
+          <a class="btn btn-primary" style="width:100%;display:block;text-align:center;text-decoration:none;background:#D97706;" href="https://github.com/paudyal-mohan/vansawali/releases/latest/download/Paudel-Vansawali.apk">📱 Android App Download गर्नुहोस्</a>
+        </div>
+
         <div class="backup-card admin-only">
           <h3 id="uiBackupTitle">📥 Google Sheets CSV ब्याकअप (Admin only)</h3>
           <p id="uiBackupDesc">यो बटन थिच्दा तपाईंको सम्पूर्ण वंशावली (थपिएका नयाँ सदस्यहरूसहित) UTF-8 CSV फाइलको रूपमा डाउनलोड हुन्छ, जसलाई तपाईं सिधै Google Sheets वा Excel मा खोल्न सक्नुहुन्छ। यो सुविधा Super Admin का लागि मात्र हो।</p>
