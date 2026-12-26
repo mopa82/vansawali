@@ -5081,8 +5081,21 @@ window.VANSAWALI_DATA = [
 
     function populateParentSelect(selectedId = '') {
       const sel = document.getElementById('fParent');
+      // Edit मा आफैँ र आफ्ना descendant लाई parent बनाउन मिल्दैन (cycle रोक्ने)
+      const editId = document.getElementById('editId')?.value || '';
+      const excluded = new Set();
+      if (editId) {
+        excluded.add(editId);
+        const queue = [editId];
+        while (queue.length) {
+          const cur = queue.shift();
+          members.filter(x => x['Parent ID'] === cur).forEach(c => {
+            if (!excluded.has(c.ID)) { excluded.add(c.ID); queue.push(c.ID); }
+          });
+        }
+      }
       sel.innerHTML = `<option value="">— ${lang==='ne'?'मूल पुर्खा':'Root'} —</option>` +
-        members.map(m => `<option value="${m.ID}">${m['पूरा नाम']} (${m.ID} - ${m['पुस्ता नं']})</option>`).join('');
+        members.filter(m => !excluded.has(m.ID)).map(m => `<option value="${m.ID}">${m['पूरा नाम']} (${m.ID} - ${m['पुस्ता नं']})</option>`).join('');
       sel.value = selectedId;
     }
 
