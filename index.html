@@ -4810,7 +4810,7 @@ window.VANSAWALI_DATA = [
           out += base;
           if (s[i+1] === '्') { i++; }
           else if (matras[s[i+1]]) { out += matras[s[i+1]]; i++; }
-          else out += 'a';
+          else if (s[i+1] && /[^\s।.,;:\-]/.test(s[i+1])) out += 'a';
           continue;
         }
         if (vows[ch]) { out += vows[ch]; continue; }
