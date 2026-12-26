@@ -4598,6 +4598,14 @@ window.VANSAWALI_DATA = [
         const label = `${m['पुस्ता नं'] || ''}: ${m['पूरा नाम']} (${m.ID})`;
         opts.push(`<option value="${m.ID}">${label}</option>`);
       }
+      // Preset बाहेकका स्वतन्त्र Root हरू (parent छैन) पनि dropdown मा
+      members
+        .filter(m => !(m['Parent ID'] || '').trim() && !used.has(m.ID))
+        .sort((a, b) => parseInt((a.ID || '').replace(/\D/g, ''), 10) - parseInt((b.ID || '').replace(/\D/g, ''), 10))
+        .forEach(m => {
+          used.add(m.ID);
+          opts.push(`<option value="${m.ID}">${m['पुस्ता नं'] || ''}: ${m['पूरा नाम']} (${m.ID})</option>`);
+        });
       sel.innerHTML = opts.join('');
       sel.value = byId[current] && used.has(current) ? current : 'M-001';
       if (!sel.value || !byId[sel.value] || !used.has(sel.value)) sel.selectedIndex = 0;
@@ -5361,8 +5369,7 @@ window.VANSAWALI_DATA = [
     }
 
     function onParentChange() {
-      const editId = document.getElementById('editId').value;
-      if (editId) return; // Don't overwrite custom generation during edit unless user changes it
+      // Edit mode मा पनि Parent फेर्दा पुस्ता auto-update (पछि manual फेर्न पनि मिल्छ)
       const parentId = document.getElementById('fParent').value;
       const parent = members.find(m => m.ID === parentId);
       const genNum = parent ? nepaliToNum(parent['पुस्ता नं']) + 1 : 1;
@@ -5495,6 +5502,23 @@ window.VANSAWALI_DATA = [
         : 'Submission file downloaded — please send it to the Super Admin. Data joins after approval.' + (collectedKids.skipped ? ` (${collectedKids.skipped} unnamed row(s) skipped)` : '') + (collectedKids.children.length ? ` (+${collectedKids.children.length} children)` : ''));
     }
 
+    // Parent फेर्दा सम्पूर्ण descendant हरूको पुस्ता त्यही फरकले shift गर्ने
+    function shiftDescendantGenerations(rootId, delta) {
+      if (!delta) return;
+      const queue = [rootId];
+      const seen = new Set([rootId]);
+      while (queue.length) {
+        const cur = queue.shift();
+        members.filter(x => x['Parent ID'] === cur).forEach(child => {
+          if (seen.has(child.ID)) return;
+          seen.add(child.ID);
+          const n = nepaliToNum(child['पुस्ता नं']);
+          if (n > 0) child['पुस्ता नं'] = `पुस्ता ${numToNepali(n + delta)}`;
+          queue.push(child.ID);
+        });
+      }
+    }
+
     async function saveMember() {
       const name = document.getElementById('fName').value.trim();
       let customId = document.getElementById('fMemberId').value.trim();
@@ -5503,6 +5527,9 @@ window.VANSAWALI_DATA = [
       if (!customId) { showToast(lang==='ne'?'कृपया सदस्य ID लेख्नुहोस्':'Please enter Member ID'); return; }
 
       const editId = document.getElementById('editId').value;
+      const origMember = editId ? members.find(x => x.ID === editId) : null;
+      const origParentId = origMember ? (origMember['Parent ID'] || '') : '';
+      const origGenNum = origMember ? nepaliToNum(origMember['पुस्ता नं']) : 0;
       const duplicate = members.find(x => x.ID.toLowerCase() === customId.toLowerCase() && x.ID !== editId);
       if (duplicate) {
         if (!editId) {
@@ -5551,6 +5578,10 @@ window.VANSAWALI_DATA = [
         m['Chart Node'] = `${name} (${customId})`;
         m['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
         m.photoUrl = pendingPhotoData || '';
+        // Parent फेरेको भए descendant हरूको पुस्ता पनि त्यही फरकले shift गर्ने
+        if (parentId !== origParentId && origGenNum > 0) {
+          shiftDescendantGenerations(customId, (nepaliToNum(genLabel) || genNum) - origGenNum);
+        }
         showToast(lang==='ne'?'विवरण अपडेट भयो!':'Member updated!');
       } else {
         members.push({
@@ -5851,10 +5882,14 @@ window.VANSAWALI_DATA = [
         mem.ID = p.targetId; mem['सदस्य आईडी'] = p.targetId;
         if (!mem.photoUrl) mem.photoUrl = members[idx].photoUrl || '';
         if (!mem['जीवनसाथीको अवस्था'] && members[idx]['जीवनसाथीको अवस्था']) mem['जीवनसाथीको अवस्था'] = members[idx]['जीवनसाथीको अवस्था'];
+        if (!nepaliToNum(mem['पुस्ता नं'])) mem['पुस्ता नं'] = members[idx]['पुस्ता नं'];
         mem['Chart Node'] = `${mem['पूरा नाम']} (${p.targetId})`;
         mem['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
         if (parent) mem['बुबा/आमाको नाम'] = parent['पूरा नाम'];
+        const approveDelta = nepaliToNum(mem['पुस्ता नं']) - nepaliToNum(members[idx]['पुस्ता नं']);
         members[idx] = mem;
+        // Parent/पुस्ता फेरेको भए descendant हरू पनि shift गर्ने
+        if (approveDelta) shiftDescendantGenerations(p.targetId, approveDelta);
       } else {
         const nid = generateNextMemberId();
         mem.ID = nid; mem['सदस्य आईडी'] = nid;
