@@ -458,6 +458,15 @@
       color: var(--text-muted);
       margin-top: 2px;
     }
+    .member-roman {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .status-pill {
       font-size: 10px;
       font-weight: 700;
@@ -1376,8 +1385,8 @@
         <div id="childrenSection" style="display:none; margin-top:6px; margin-bottom:12px;">
           <h4 style="font-size:14px; margin-bottom:4px;">👨‍👩‍👧‍👦 सन्तानहरू — एकै पटक Entry</h4>
           <p style="font-size:11.5px; color:var(--text-muted); line-height:1.5; margin-bottom:10px;">
-            यही एउटै form बाट एकै पटक धेरै सन्तान थप्नुहोस् — पटक-पटक Add Child गर्नु पर्दैन।
-            खाली row आफैँ हट्छ। सबै सन्तान एउटै Save मा backup सहित database मा जान्छन्।
+            माथि पहिलो सन्तान भर्नुहोस्, बाँकी भाइबहिनीहरू (एउटै बुबा/आमाका सन्तान) यहीँ एकै पटक थप्नुहोस् —
+            सबै एउटै Parent मा जान्छन्, पटक-पटक Add Child गर्नु पर्दैन। खाली row आफैँ हट्छ।
           </p>
           <div id="childrenRows"></div>
           <button type="button" class="btn btn-secondary" style="width:100%;" onclick="addChildRow()">➕ अर्को सन्तान थप्नुहोस्</button>
@@ -4782,6 +4791,55 @@ window.VANSAWALI_DATA = [
       renderMembers();
     }
 
+    // नेपाली नामलाई Roman (English) मा बदल्ने — खोज दुवै भाषामा मिलाउन
+    function neToLatin(str) {
+      if (!str) return '';
+      const cons = { 'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h' };
+      const vows = { 'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au' };
+      const matras = { 'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'m','ँ':'n','ः':'h' };
+      const s = String(str);
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        let base = null;
+        if (ch === 'क' && s[i+1] === '्' && s[i+2] === 'ष') { base = 'ksh'; i += 2; }
+        else if (ch === 'त' && s[i+1] === '्' && s[i+2] === 'र') { base = 'tr'; i += 2; }
+        else if (ch === 'ज' && s[i+1] === '्' && s[i+2] === 'ञ') { base = 'gy'; i += 2; }
+        else if (cons[ch]) { base = cons[ch]; }
+        if (base) {
+          out += base;
+          if (s[i+1] === '्') { i++; }
+          else if (matras[s[i+1]]) { out += matras[s[i+1]]; i++; }
+          else out += 'a';
+          continue;
+        }
+        if (vows[ch]) { out += vows[ch]; continue; }
+        if (matras[ch]) { out += matras[ch]; continue; }
+        if (ch === '्') continue;
+        out += ch;
+      }
+      return out;
+    }
+
+    function normalizeSearchText(str) {
+      if (!str) return '';
+      let s = neToLatin(String(str)).toLowerCase();
+      s = s.replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u')
+           .replace(/ph/g, 'f').replace(/sh/g, 's').replace(/w/g, 'v')
+           .replace(/[^a-z0-9 ]/g, ' ');
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    function memberMatchesSearch(m, qRaw) {
+      if (!qRaw) return true;
+      const hayNe = `${m.ID} ${m['पूरा नाम']} ${m['जीवनसाथीको नाम']||''} ${m['बुबा/आमाको नाम']||''}`.toLowerCase();
+      if (hayNe.includes(qRaw)) return true;
+      const qLat = normalizeSearchText(qRaw);
+      if (!qLat) return false;
+      const hayLat = normalizeSearchText(`${m['पूरा नाम']} ${m['जीवनसाथीको नाम']||''} ${m['बुबा/आमाको नाम']||''} ${m.ID}`);
+      return hayLat.includes(qLat);
+    }
+
     function renderMembers() {
       const q = (document.getElementById('memberSearch').value || '').trim().toLowerCase();
       const genF = document.getElementById('genFilter').value;
@@ -4791,10 +4849,7 @@ window.VANSAWALI_DATA = [
         if (currentFilter === 'deceased' && m['अवस्था'] !== 'स्वर्गीय') return false;
         if (currentFilter === 'female' && m['लिङ्ग'] !== 'महिला') return false;
         if (genF && m['पुस्ता नं'] !== genF) return false;
-        if (q) {
-          const hay = `${m.ID} ${m['पूरा नाम']} ${m['जीवनसाथीको नाम']||''} ${m['बुबा/आमाको नाम']||''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (q && !memberMatchesSearch(m, q)) return false;
         return true;
       });
 
@@ -4810,6 +4865,7 @@ window.VANSAWALI_DATA = [
             <div class="avatar ${isFemale ? 'female' : ''}">${m.photoUrl ? `<img src="${m.photoUrl}" alt="${m['पूरा नाम']}" />` : initial}</div>
             <div class="member-info">
               <div class="member-name">${m['पूरा नाम']}</div>
+              <div class="member-roman">${neToLatin(m['पूरा नाम'])}</div>
               <div class="member-meta">${m.ID} • ${m['पुस्ता नं']} ${m['बुबा/आमाको नाम'] ? '• ' + m['बुबा/आमाको नाम'] : ''}</div>
             </div>
             <span class="status-pill ${isLiving ? 'living' : 'deceased'}">${m['अवस्था']}</span>
@@ -4976,6 +5032,7 @@ window.VANSAWALI_DATA = [
             </div>
             <div>
               <h3 style="font-size:18px;">${m['पूरा नाम']}</h3>
+              <div style="font-size:12px; color:var(--text-muted);">${neToLatin(m['पूरा नाम'])}</div>
               <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${m.ID} • ${m['पुस्ता नं']}</div>
             </div>
           </div>
@@ -5514,16 +5571,16 @@ window.VANSAWALI_DATA = [
         // एउटै form बाट थपिएका सन्तानहरू — एउटै Save/backup मा जान्छन्
         const collectedKids = collectChildRows();
         let addedKids = 0;
-        const mainGenNum = nepaliToNum(genLabel) || genNum;
+        // Row हरू main सदस्यका भाइबहिनी हुन् — एउटै Parent, एउटै पुस्ता (नाति होइनन्)
         collectedKids.children.forEach(c => {
           const nid = generateNextMemberId();
           c['सदस्य आईडी'] = nid;
           c.ID = nid;
-          c['Parent ID'] = customId;
-          c['बुबा/आमाको नाम'] = name;
-          c['पुस्ता नं'] = `पुस्ता ${numToNepali(mainGenNum + 1)}`;
+          c['Parent ID'] = parentId;
+          c['बुबा/आमाको नाम'] = parent ? parent['पूरा नाम'] : '';
+          c['पुस्ता नं'] = genLabel;
           c['Chart Node'] = `${c['पूरा नाम']} (${nid})`;
-          c['Chart Parent'] = `${name} (${customId})`;
+          c['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parentId})` : '';
           members.push(c);
           addedKids++;
         });
@@ -5822,8 +5879,9 @@ window.VANSAWALI_DATA = [
           if (!(c['पूरा नाम'] || '').trim()) return;
           const cid = generateNextMemberId();
           c.ID = cid; c['सदस्य आईडी'] = cid;
-          c['Parent ID'] = nid;
-          c['बुबा/आमाको नाम'] = mem['पूरा नाम'];
+          // Main सदस्यका भाइबहिनी — एउटै Parent (main को parent), एउटै पुस्ता
+          c['Parent ID'] = mem['Parent ID'] || (parent ? parent.ID : '');
+          c['बुबा/आमाको नाम'] = parent ? parent['पूरा नाम'] : (mem['बुबा/आमाको नाम'] || '');
           if (!c['लिङ्ग']) c['लिङ्ग'] = 'पुरुष';
           if (!c['अवस्था']) c['अवस्था'] = 'जीवित';
           if (!c['जीवनसाथीको नाम']) c['जीवनसाथीको नाम'] = '';
@@ -5835,10 +5893,10 @@ window.VANSAWALI_DATA = [
           if (!c.photoUrl) c.photoUrl = '';
           if (!c.spousePhotoUrl) c.spousePhotoUrl = '';
           if (!c['पुस्ता नं'] || !nepaliToNum(c['पुस्ता नं'])) {
-            c['पुस्ता नं'] = `पुस्ता ${numToNepali(nepaliToNum(mem['पुस्ता नं']) + 1)}`;
+            c['पुस्ता नं'] = mem['पुस्ता नं'] || `पुस्ता ${numToNepali(nepaliToNum(parent ? parent['पुस्ता नं'] : '') + 1)}`;
           }
           c['Chart Node'] = `${c['पूरा नाम']} (${cid})`;
-          c['Chart Parent'] = `${mem['पूरा नाम']} (${nid})`;
+          c['Chart Parent'] = parent ? `${parent['पूरा नाम']} (${parent.ID})` : '';
           members.push(c);
         });
       }
